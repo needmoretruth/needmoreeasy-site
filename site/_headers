@@ -32,6 +32,6 @@
 
 # --- common headers of the NMT ecosystem, generated from its product list; do not edit by hand ---
 /*
-  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Permissions-Policy: camera=(), geolocation=(), browsing-topics=()
 # --- end of common headers ---
