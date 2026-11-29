@@ -1,5 +1,3 @@
-# Written by the NMT legal library from ~/nmt/legal/registry.json; edit it there. Rewritten every half year.
-
 Contact: mailto:needmoretruth@needmoretruth.com
 Expires: 2027-06-30T00:00:00.000Z
 Preferred-Languages: en, ko
