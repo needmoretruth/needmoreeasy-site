@@ -152,11 +152,17 @@ curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_I
   -o /dev/null -w "  purge -> HTTP %{http_code}\n"
 
 echo "== 외부에서 실제 확인 =="
-for url in https://needmoreeasy.com/ https://needmoreeasy.com/ko/ https://www.needmoreeasy.com/; do
+for url in https://needmoreeasy.com/ https://needmoreeasy.com/ko/; do
   code=$(curl -sS -o /dev/null --max-time 40 --retry 4 --retry-delay 5 --retry-all-errors -w '%{http_code}' "$url")
   echo "  $url -> $code"
   [ "$code" = "200" ] || { echo "배포 후 확인 실패: $url" >&2; exit 1; }
 done
+# www is an alias: Cloudflare sends it to the same path on the bare name with a 301 (the
+# ecosystem's product list writes that rule), so one address is the one search engines keep.
+www=$(curl -sS -o /dev/null --max-time 40 --retry 4 --retry-delay 5 --retry-all-errors \
+  -w '%{http_code} %{redirect_url}' https://www.needmoreeasy.com/ko/)
+echo "  https://www.needmoreeasy.com/ko/ -> $www"
+[ "$www" = "301 https://needmoreeasy.com/ko/" ] || { echo "배포 후 확인 실패: www가 같은 주소로 옮기지 않습니다" >&2; exit 1; }
 echo "== 배포된 사이트를 밖에서 열어 확인 =="
 node scripts/check-live.mjs https://needmoreeasy.com
 
