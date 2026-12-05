@@ -5,7 +5,7 @@
 #
 # Everything Cloudflare needs comes from one file outside the repository,
 # ~/.config/nme/cloudflare.env unless NME_ENV_FILE names another:
-# CLOUDFLARE_EMAIL, CLOUDFLARE_API_KEY, CLOUDFLARE_ACCOUNT_ID and
+# CLOUDFLARE_API_TOKEN (the deploy's own token), CLOUDFLARE_ACCOUNT_ID and
 # CLOUDFLARE_ZONE_ID. The two ids are not secrets on their own, but they name a
 # real account, and this repository is meant to be readable by anyone.
 #
@@ -136,20 +136,31 @@ set -a
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 set +a
-for needed in CLOUDFLARE_EMAIL CLOUDFLARE_API_KEY CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID; do
+for needed in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID; do
   [ -n "${!needed:-}" ] || { echo "$needed is missing from $ENV_FILE" >&2; exit 1; }
 done
-export CLOUDFLARE_EMAIL CLOUDFLARE_API_KEY CLOUDFLARE_ACCOUNT_ID
-npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+# The deploy's own token (Pages deploy and this zone's purge, nothing else). It
+# works only from the home line and the server; when the home address changes,
+# Cloudflare refuses it until ~/host/bin/cf-tokens home re-points it.
+unset CLOUDFLARE_EMAIL CLOUDFLARE_API_KEY
+export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true || {
+  echo "Pages 배포 실패. 'Cannot use the access token from location'이면 집 IP가 바뀐 것: ~/host/bin/cf-tokens home" >&2
+  exit 1
+}
 
 echo "== 가장자리 캐시 비우기 =="
 # Pages serves each deployment immediately, but Cloudflare's edge may still be
 # holding the previous copy of an asset; without this a fixed stylesheet can
-# stay invisible for as long as its cache lifetime.
-curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" \
-  -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" \
-  -H "Content-Type: application/json" --data '{"purge_everything":true}' \
-  -o /dev/null -w "  purge -> HTTP %{http_code}\n"
+# stay invisible for as long as its cache lifetime. The header goes in on stdin
+# so the token is never a command argument.
+purge=$(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
+  curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" -H @- \
+    -H "Content-Type: application/json" --data '{"purge_everything":true}' -w "\n%{http_code}")
+echo "  purge -> HTTP ${purge##*$'\n'}"
+case $purge in *"from location"*)
+  echo "Cloudflare refused this address for the token (the home IP changed?): run ~/host/bin/cf-tokens home" >&2 ;;
+esac
 
 echo "== 외부에서 실제 확인 =="
 for url in https://needmoreeasy.com/ https://needmoreeasy.com/ko/; do
