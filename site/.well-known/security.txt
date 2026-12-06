@@ -1,4 +1,5 @@
-Contact: mailto:needmoretruth@needmoretruth.com
+Contact: mailto:security@needmoretruth.com
 Expires: 2027-06-30T00:00:00.000Z
 Preferred-Languages: en, ko
 Canonical: https://needmoreeasy.com/.well-known/security.txt
+Policy: https://needmoretruth.com/security
