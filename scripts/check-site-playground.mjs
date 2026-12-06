@@ -370,7 +370,7 @@ const opened = await page.evaluate(() => {
   return {
     on: document.documentElement.dataset.focus === 'true',
     editorHeight: Math.round(editor.height),
-    headVisible: getComputedStyle(document.querySelector('.site-head')).display !== 'none',
+    headVisible: getComputedStyle(document.querySelector('.nmt-top')).display !== 'none',
     runVisible: document.querySelector('#run').getBoundingClientRect().bottom <= window.innerHeight,
     sideways: document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth,
   };

@@ -4,8 +4,8 @@
  * the site's Content-Security-Policy has no `unsafe-inline`: an inline script
  * would simply be blocked. Keep it tiny — it is on the critical path.
  *
- * Three states, and "system" is the default: the choice is only ever written
- * to the document when the visitor made one, so `prefers-color-scheme` stays
+ * The system setting is the default: a choice is only ever written to the
+ * document once the visitor pressed the switch, so `prefers-color-scheme` stays
  * in charge for everyone else.
  *
  * The build compiles this file on its own with esbuild's `iife` format, which

@@ -154,8 +154,6 @@ for (const theme of ['light', 'dark']) {
   { sel: '.example-groups', child: 'button', on: '[aria-pressed="true"]' },
           { sel: '.file-tabs', child: 'button', on: '[aria-selected="true"]' },
           { sel: '.play-tabs', child: 'button', on: '[aria-selected="true"]' },
-          { sel: '.theme-toggle', child: 'button', on: '[aria-pressed="true"]' },
-          { sel: '.lang-toggle', child: 'a', on: '[aria-current="true"]' },
         ];
         const label = (el) => (el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className
           ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 44);

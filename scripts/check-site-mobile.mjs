@@ -181,7 +181,7 @@ for (const width of [320, 360]) {
     await new Promise((done) => setTimeout(done, 700));
     const target = document.querySelector(link.getAttribute('href'));
     return {
-      headBottom: Math.round(document.querySelector('.site-head').getBoundingClientRect().bottom),
+      headBottom: Math.round(document.querySelector('.nmt-top').getBoundingClientRect().bottom),
       top: Math.round(target.getBoundingClientRect().top),
     };
   });

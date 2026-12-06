@@ -72,6 +72,9 @@ else
   exit 1
 fi
 
+echo "== 머리글 그림이 공용 파일과 같은가 =="
+node scripts/stamp-ui.mjs --check
+
 echo "== 가이드·문법·프롬프트 문서 페이지 생성 =="
 python3 scripts/build-docs.py
 

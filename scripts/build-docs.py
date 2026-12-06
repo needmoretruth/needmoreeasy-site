@@ -96,9 +96,7 @@ STRINGS = {
         "prompts": "AI prompts",
         "skip": "Skip to the page",
         "theme": "Theme",
-        "light": "Light",
-        "system": "Match the system",
-        "dark": "Dark",
+        "language": "Language",
         "contents": "On this page",
         "previous": "Previous",
         "next": "Next",
@@ -136,9 +134,7 @@ STRINGS = {
         "prompts": "AI 프롬프트",
         "skip": "본문으로 건너뛰기",
         "theme": "화면 테마",
-        "light": "밝게",
-        "system": "기기 설정 따르기",
-        "dark": "어둡게",
+        "language": "언어",
         "contents": "이 문서 안에서",
         "previous": "이전",
         "next": "다음",
@@ -553,24 +549,20 @@ def contents(text: str) -> str:
     return items
 
 
-THEME_ICONS = {
-    "light": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
-        ' stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/>'
-        '<path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6'
-        'M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>'
-    ),
-    "system": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
-        ' aria-hidden="true"><circle cx="12" cy="12" r="8.4"/>'
-        '<path d="M12 3.6a8.4 8.4 0 0 1 0 16.8z" fill="currentColor" stroke="none"/></svg>'
-    ),
-    "dark": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
-        ' stroke-linejoin="round" aria-hidden="true">'
-        '<path d="M20 14.4A8.6 8.6 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/></svg>'
-    ),
-}
+# The header and footer are the ones every NMT site shares. Their two drawings, the
+# mark with its name and the light and dark switch, are written into site/assets/ui
+# by that shared look; the pages carry them inline so they follow the page's ink.
+UI_PARTS = SITE / "assets" / "ui"
+LOCKUP_SVG = (UI_PARTS / "lockup.svg").read_text(encoding="utf-8").strip()
+THEME_ICON_SVG = (UI_PARTS / "theme-icon.svg").read_text(encoding="utf-8").strip()
+
+
+def lang_cell(code: str, href: str, current: bool) -> str:
+    """One language in the header: the page's own is marked, the other is a link."""
+    if current:
+        return f'<span class="nmt-cell" aria-current="true" lang="{code}">{code.upper()}</span>'
+    return (f'<a class="nmt-cell" href="{href}" hreflang="{code}" lang="{code}" '
+            f'data-lang-choice="{code}">{code.upper()}</a>')
 
 
 def page_shell(
@@ -596,7 +588,7 @@ def page_shell(
 <html lang="{page_lang}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>{escape(title)} · NeedMoreEasy</title>
 <meta name="description" content="{escape(description)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -612,31 +604,35 @@ def page_shell(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/fonts/plex/ui-font.css">
+<link rel="stylesheet" href="/assets/fonts/brand/brand-font.css">
+<link rel="stylesheet" href="/assets/ui/tokens.css">
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/motion.css">
+<link rel="stylesheet" href="/assets/ui/chrome.css">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
-<body>
+<body class="nmt-body">
 
 <a class="skip-link" href="#doc">{escape(words["skip"])}</a>
 
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href="{words["home"]}">need<span>more</span>easy</a>
-    <nav class="head-nav" aria-label="{escape(words["docs"])}">
-      <a href="{words["home"]}#playground">{escape(words["try"])}</a>
-      <a href="{words["learn"]}">{escape(words["docs"])}</a>
-      <a class="nav-hide-sm" href="{words["home"]}#screen=code">{escape(words["code_screen"])}</a>
-      <a class="nav-hide-sm" href="{words["learn"]}guides">{escape(words["guides"])}</a>
-      <a href="https://github.com/needmoretruth/needmoreeasy">GitHub</a>
+<header class="nmt-top">
+  <div class="page-box nmt-top-row">
+    <a class="nmt-home" href="{words["home"]}" aria-label="NeedMoreEasy">{LOCKUP_SVG}<span class="nmt-product">NeedMoreEasy</span></a>
+    <nav class="nmt-nav head-nav" aria-label="{escape(words["docs"])}">
+      <a class="nmt-nav-link" href="{words["home"]}#playground">{escape(words["try"])}</a>
+      <a class="nmt-nav-link" href="{words["learn"]}">{escape(words["docs"])}</a>
+      <a class="nmt-nav-link nav-hide-sm" href="{words["home"]}#screen=code">{escape(words["code_screen"])}</a>
+      <a class="nmt-nav-link nav-hide-sm" href="{words["learn"]}guides">{escape(words["guides"])}</a>
+      <a class="nmt-nav-link" href="https://github.com/needmoretruth/needmoreeasy">GitHub</a>
     </nav>
-      <span class="theme-toggle" role="group" aria-label="{escape(words["theme"])}">
-        <button type="button" data-theme-choice="light" aria-pressed="false" title="{escape(words["light"])}" aria-label="{escape(words["light"])}">{THEME_ICONS["light"]}</button>
-        <button type="button" data-theme-choice="system" aria-pressed="true" title="{escape(words["system"])}" aria-label="{escape(words["system"])}">{THEME_ICONS["system"]}</button>
-        <button type="button" data-theme-choice="dark" aria-pressed="false" title="{escape(words["dark"])}" aria-label="{escape(words["dark"])}">{THEME_ICONS["dark"]}</button>
-      </span>
-      <span class="lang-toggle">
-        <a href="{canonical if page_lang == 'en' else twin}" {'aria-current="true" ' if page_lang == 'en' else ''}data-lang-choice="en">EN</a>
-        <a href="{twin if page_lang == 'en' else canonical}" {'aria-current="true" ' if page_lang == 'ko' else ''}data-lang-choice="ko">한국어</a>
-      </span>
+    <div class="nmt-tools">
+      <div class="nmt-lang" role="group" aria-label="{escape(words["language"])}">
+        {lang_cell("en", canonical if page_lang == "en" else twin, page_lang == "en")}
+        {lang_cell("ko", twin if page_lang == "en" else canonical, page_lang == "ko")}
+      </div>
+      <button type="button" class="theme-toggle" aria-label="{escape(words["theme"])}" title="{escape(words["theme"])}">{THEME_ICON_SVG}</button>
+    </div>
   </div>
 </header>
 
@@ -650,13 +646,14 @@ def page_shell(
 </section>
 </main>
 
-<footer class="site-foot">
-  <div class="wrap">
-    <span>NeedMoreEasy · Apache-2.0</span>
-    <span class="foot-spacer"></span>
-    <a href="{words["home"]}">{escape(words["site_title"])}</a>
-    <a href="{words["learn"]}">{escape(words["docs"])}</a>
-    <a href="{twin}" data-lang-choice="{other["lang"]}">{escape(words["toggle"])}</a>
+<footer class="nmt-foot">
+  <div class="page-box nmt-foot-row">
+    <p>NeedMoreEasy · Apache-2.0</p>
+    <nav class="nmt-foot-links" aria-label="{escape(words["docs"])}">
+      <a href="{words["home"]}">{escape(words["site_title"])}</a>
+      <a href="{words["learn"]}">{escape(words["docs"])}</a>
+      <a href="https://github.com/needmoretruth/needmoreeasy">GitHub</a>
+    </nav>
   </div>
 </footer>
 

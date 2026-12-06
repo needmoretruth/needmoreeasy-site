@@ -43,7 +43,7 @@ for (const theme of ['light', 'dark']) {
         for (const el of document.querySelectorAll('a, button, input, textarea, [role="tab"]')) {
           const r = el.getBoundingClientRect();
           if (r.width === 0 || r.height === 0) continue;
-          if (el.closest('.doc-rail, .doc-toc, .prose, .site-foot, .doc-crumbs, .head-nav, .lang-toggle')) continue;
+          if (el.closest('.doc-rail, .doc-toc, .prose, .nmt-foot, .doc-crumbs, .head-nav, .nmt-lang')) continue;
           // Inline links inside a sentence are exempt from tap-target size (WCAG 2.5.8).
           if (el.tagName === 'A' && el.parentElement && ['P', 'LI', 'SPAN'].includes(el.parentElement.tagName)) continue;
           if (r.height < 28) small.push((el.className || el.tagName) + ' h=' + Math.round(r.height));
@@ -52,7 +52,7 @@ for (const theme of ['light', 'dark']) {
           scrollW: doc.scrollWidth,
           clientW: doc.clientWidth,
           bodyBg: getComputedStyle(document.body).backgroundColor,
-          themeToggle: document.querySelectorAll('[data-theme-choice]').length,
+          themeToggle: document.querySelectorAll('.nmt-top .theme-toggle').length,
           small: small.slice(0, 4),
           /* 편집 칸 위의 단추 줄. 일곱 개가 한 줄에 못 들어가는 폭에서는
            * 줄을 바꿔야 한다 — 옆으로 밀려 나가거나 글자가 잘리면 안 된다. */
@@ -71,7 +71,7 @@ for (const theme of ['light', 'dark']) {
 
       const tag = `${theme} ${width} ${path}`;
       if (info.scrollW > info.clientW + 1) note(`${tag}: 가로 넘침 ${info.scrollW} > ${info.clientW}`);
-      if (info.themeToggle !== 3) note(`${tag}: 테마 단추 ${info.themeToggle}개`);
+      if (info.themeToggle !== 1) note(`${tag}: 테마 단추 ${info.themeToggle}개`);
       if (info.bodyBg === 'rgba(0, 0, 0, 0)') note(`${tag}: 본문 배경 없음`);
       if (info.small.length) note(`${tag}: 누르기 작은 요소 ${info.small.join(', ')}`);
       if (info.tools !== null && info.tools.over > 1) note(`${tag}: 편집 단추 줄이 ${info.tools.over}px 넘침`);
@@ -126,28 +126,28 @@ for (const theme of ['light', 'dark']) {
   await context.close();
 }
 
-/* The theme toggle has to do two things a screenshot cannot prove: change the
- * painted colour, and still be in force after a reload. */
+/* The theme switch has to do two things a screenshot cannot prove: change the
+ * painted colour, and still be in force after a reload. A second press goes back. */
 {
   const context = await browser.newContext({ colorScheme: 'light' });
   const page = await context.newPage();
   await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' });
   const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.click('[data-theme-choice="dark"]');
+  await page.click('.nmt-top .theme-toggle');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark' && !document.documentElement.hasAttribute('data-vt'));
   const after = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   if (before === after) note('테마 단추를 눌러도 배경색이 그대로');
   await page.reload({ waitUntil: 'domcontentloaded' });
   const kept = await page.evaluate(() => ({
     attr: document.documentElement.getAttribute('data-theme'),
     bg: getComputedStyle(document.body).backgroundColor,
-    pressed: document.querySelector('[data-theme-choice="dark"]').getAttribute('aria-pressed'),
   }));
   if (kept.attr !== 'dark') note('다시 열면 어두운 테마가 풀림');
   if (kept.bg !== after) note('다시 열면 배경색이 달라짐');
-  if (kept.pressed !== 'true') note('다시 열면 어두움 단추가 눌린 상태가 아님');
-  await page.click('[data-theme-choice="system"]');
+  await page.click('.nmt-top .theme-toggle');
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'));
   const back = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  if (back !== null) note('기기 설정으로 되돌아가지 않음');
+  if (back !== 'light') note('한 번 더 누르면 밝은 테마로 돌아가지 않음');
   await context.close();
 }
 

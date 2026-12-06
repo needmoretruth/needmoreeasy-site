@@ -16,6 +16,7 @@
 import { EXAMPLES, GROUPS, GROUP_LABELS, ALL_LABEL } from './examples.js';
 import { COMPILER_BYTES, COMPILER_COMMIT, COMPILER_SHA256 } from './engine-meta.js';
 import type { Example, ExampleGroup, ExampleLanguage } from './examples.js';
+import { themeSpread } from './ui/motion.js';
 
 /* What the strip is filtered by. 'all' is not a group an example can belong
  * to — it is the absence of a filter — so it is a separate word rather than an
@@ -283,40 +284,34 @@ function forwardKoreanSpeakersOnce(): void {
 
 const THEME_KEY = 'nme-theme';
 
-/* Three states, not two. "System" is a real choice: it is what a visitor who
- * set their phone to switch at sunset already asked for, so it stays the
- * default and the toggle can always get back to it. */
+/* The switch is the one every NMT site shares: one press shows the other
+ * theme, spreading from the switch. A visitor who never pressed it follows the
+ * system setting, because nothing is written until they do. */
 function wireTheme(): void {
-  const buttons = queryAll(document, '[data-theme-choice]', HTMLElement);
-  if (!buttons.length) return;
-
-  const current = (): string => {
-    const attribute = document.documentElement.getAttribute('data-theme');
-    return attribute === 'dark' || attribute === 'light' ? attribute : 'system';
+  const button = queryMaybe(document, '.nmt-top .theme-toggle', HTMLButtonElement);
+  if (!button) return;
+  const root = document.documentElement;
+  const darkNow = (): boolean => {
+    const attribute = root.getAttribute('data-theme');
+    if (attribute === 'dark' || attribute === 'light') return attribute === 'dark';
+    return matchMedia('(prefers-color-scheme: dark)').matches;
   };
-  const paint = (): void => {
-    const now = current();
-    buttons.forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === now));
-    });
-  };
-
-  buttons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const choice = button.dataset.themeChoice;
-      if (choice === undefined) return;
-      if (choice === 'system') document.documentElement.removeAttribute('data-theme');
-      else document.documentElement.setAttribute('data-theme', choice);
+  let busy = false;
+  button.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    const next = darkNow() ? 'light' : 'dark';
+    void themeSpread(button, () => {
+      root.setAttribute('data-theme', next);
       try {
-        if (choice === 'system') localStorage.removeItem(THEME_KEY);
-        else localStorage.setItem(THEME_KEY, choice);
+        localStorage.setItem(THEME_KEY, next);
       } catch {
         /* private mode: the choice lasts for this page only */
       }
-      paint();
+    }).finally(() => {
+      busy = false;
     });
   });
-  paint();
 }
 
 /* Panels rise into place as they are reached. Everything starts visible in the
@@ -359,7 +354,7 @@ function wireReveal(): void {
 
 /* The header is part of the page until the page moves under it. */
 function wireHeaderEdge(): void {
-  const head = queryMaybe(document, '.site-head', HTMLElement);
+  const head = queryMaybe(document, '.nmt-top', HTMLElement);
   if (!head) return;
   const sync = (): void => {
     head.setAttribute('data-scrolled', String(window.scrollY > 8));
@@ -378,7 +373,7 @@ function wireHeaderEdge(): void {
  * a constant: at 320 and 360 the header wraps onto three rows and is 138px
  * tall, while the CSS reserved 80. Measure it and let the CSS do the rest. */
 function wireHeaderHeight(): void {
-  const head = queryMaybe(document, '.site-head', HTMLElement);
+  const head = queryMaybe(document, '.nmt-top', HTMLElement);
   if (!head) return;
   const sync = (): void => {
     const height = Math.round(head.getBoundingClientRect().height);
