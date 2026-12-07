@@ -1,6 +1,6 @@
 /* Written by scripts/stamp-assets.mjs — do not edit by hand. */
 
-export const ENGINE_BYTES = 11445953;
+export const ENGINE_BYTES = 11445300;
 export const COMPILER_BYTES = 2147403;
 export const COMPILER_COMMIT = 'b9475db7d65254939cd30a9e8e0d1aa385fc4814';
 export const COMPILER_SHA256 = '290957ce3350ca04143ac5c185849ed1bae0849a187ce8037119c62eb983ac31';
