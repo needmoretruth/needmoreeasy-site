@@ -200,6 +200,18 @@ www=$(curl -sS -o /dev/null --max-time 40 --retry 4 --retry-delay 5 --retry-all-
 echo "  https://www.needmoreeasy.com/ko/ -> $www"
 [ "$www" = "301 https://needmoreeasy.com/ko/" ] || { echo "배포 후 확인 실패: www가 같은 주소로 옮기지 않습니다" >&2; exit 1; }
 echo "== 배포된 사이트를 밖에서 열어 확인 =="
+# Pages reaches each data centre a little after the deploy returns. On 12-08 the
+# check ran in that gap, met the earlier build and failed a compiler check that
+# passed on the same build minutes later. So it waits until the front page this
+# machine is served is the one just built (the same mark the edge fill waits for).
+want=$(sha256sum site/index.html | cut -d' ' -f1)
+for i in $(seq 1 60); do
+  got=$(curl -sS --max-time 20 https://needmoreeasy.com/ 2>/dev/null | sha256sum | cut -d' ' -f1)
+  [ "$got" = "$want" ] && break
+  [ "$i" = 60 ] && { echo "배포 후 5분이 지나도 새 첫 화면이 나오지 않습니다" >&2; exit 1; }
+  sleep 5
+done
+echo "  새 첫 화면이 나옵니다 (${i}번째 확인)"
 node scripts/check-live.mjs https://needmoreeasy.com
 
 echo "배포 완료."
