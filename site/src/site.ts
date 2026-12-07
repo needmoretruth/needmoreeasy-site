@@ -80,7 +80,7 @@ const TEXT = {
     examplesWord: 'Examples',
     exampleNote:
       'This tab is for looking at examples, so anything here can be replaced by the next one you open. To keep it, put it in a file.',
-    fileNote: 'This file stays in this browser. Nothing else ever writes to it.',
+    fileNote: 'This file is kept in this browser. Opening an example never changes it.',
     overwrite: 'overwrite?',
     promptFailed: 'The message could not be fetched. Open it as a page instead.',
     storageRefused:
@@ -173,7 +173,7 @@ const TEXT = {
     examplesWord: '예제',
     exampleNote:
       '이 칸은 예제를 보는 곳이라, 다음 예제를 열면 지금 것이 사라집니다. 계속 두려면 파일에 넣으세요.',
-    fileNote: '이 파일은 이 브라우저에 남습니다. 다른 것이 여기에 쓰는 일은 없습니다.',
+    fileNote: '이 파일은 이 브라우저에 저장되고, 예제를 열어도 바뀌지 않습니다.',
     overwrite: '덮어쓸까요?',
     promptFailed: '글을 가져오지 못했습니다. 문서로 열어 보세요.',
     storageRefused:
