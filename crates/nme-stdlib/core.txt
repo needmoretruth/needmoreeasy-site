@@ -1,0 +1,63 @@
+# The standard library modules compiled into the playground's engine. Every
+# other module of the standard library is published beside the engine and
+# fetched the first time a program imports it (crates/nme-run/src/stdlib.rs),
+# so a module missing here still imports; it only costs a download then.
+#
+# How this list was found (2026-12-07): every NME program the language and the
+# site carry (the playground examples, examples/, every ```nme block in the
+# docs and READMEs, and the strings of the compiler's tests: 3,989 programs that
+# compile) was run in the old engine, which held the whole library, recording
+# every module Python was asked to import, whether the import worked or not
+# (`import os` fails in a browser, and must fail the same way, quickly). This
+# list is each such module that
+#   * a playground example asks for (scripts/check-examples.mjs fails when an
+#     example has to fetch anything), or
+#   * at least ten of the language's own teaching programs ask for.
+# Modules only a handful of programs touch (decimal, statistics, inspect,
+# dataclasses, threading ...) were left to be fetched: 443 KB that every
+# visitor would otherwise download for five programs.
+#
+# Names are as Python imports them; a package and its submodules are listed
+# one by one.
+_collections_abc
+_py_abc
+_pydatetime
+_weakrefset
+abc
+base64
+bisect
+codecs
+collections
+collections._defaultdict
+copyreg
+datetime
+email
+email.parser
+encodings
+encodings.aliases
+enum
+fnmatch
+functools
+hashlib
+hmac
+http
+http.client
+io
+keyword
+operator
+os
+pathlib
+random
+re
+re._casefix
+re._compiler
+re._constants
+re._parser
+reprlib
+secrets
+stat
+struct
+types
+urllib
+urllib.request
+warnings

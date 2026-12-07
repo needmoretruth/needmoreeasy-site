@@ -32,8 +32,9 @@ import { join } from 'node:path';
 const SITE = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'site');
 const PAGES = ['index.html', 'ko/index.html'];
 
+const { COMPILER_FILE } = await import(join(SITE, 'assets/engine-meta.js'));
 const compiler = await import(join(SITE, 'assets/wasm/nme.js'));
-await compiler.default({ module_or_path: readFileSync(join(SITE, 'assets/wasm/nme_bg.wasm')) });
+await compiler.default({ module_or_path: readFileSync(join(SITE, 'assets', COMPILER_FILE)) });
 
 let failures = 0;
 let checked = 0;

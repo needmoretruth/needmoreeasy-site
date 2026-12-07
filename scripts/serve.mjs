@@ -33,6 +33,11 @@ const SOURCES = [
   join(REPO, 'tsconfig.json'),
   join(REPO, 'tsconfig.worker.json'),
   join(REPO, 'scripts/build-scripts.mjs'),
+  // Bundled into the workers and the page, so a rebuilt engine or compiler
+  // makes the scripts stale too.
+  join(ROOT, 'assets/engine-meta.js'),
+  join(ROOT, 'assets/wasm/nme.js'),
+  join(ROOT, 'assets/wasm-run/nmerun.js'),
 ];
 
 const modified = (path) => {

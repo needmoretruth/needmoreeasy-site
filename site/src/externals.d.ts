@@ -43,6 +43,8 @@ declare module '*/nmerun.js' {
   }
   /** Python source in, one JSON string out: `{ok}` or `{ok, error}`. */
   export function run(python: string): string;
+  /** Builds the interpreter the next `run` will use, so that run starts at once. */
+  export function prepare(): void;
   export default function init(
     module_or_path?: { module_or_path: InitInput } | InitInput,
   ): Promise<InitOutput>;
@@ -51,6 +53,10 @@ declare module '*/nmerun.js' {
 declare module '*/engine-meta.js' {
   export const ENGINE_BYTES: number;
   export const COMPILER_BYTES: number;
+  /** The engine's file under `site/assets/`, named by a hash of its contents. */
+  export const ENGINE_FILE: string;
+  /** The compiler's file under `site/assets/`, named the same way. */
+  export const COMPILER_FILE: string;
   export const COMPILER_COMMIT: string;
   export const COMPILER_SHA256: string;
 }

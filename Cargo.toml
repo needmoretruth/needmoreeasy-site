@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nme-web", "crates/nme-run"]
+members = ["crates/nme-web", "crates/nme-run", "crates/nme-stdlib"]
 
 [workspace.package]
 version = "0.10.0"

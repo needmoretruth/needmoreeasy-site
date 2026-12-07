@@ -50,10 +50,16 @@ echo "== 2/3  파이썬 실행기 wasm 빌드 =="
 rm -f site/assets/wasm/package.json site/assets/wasm-run/package.json \
       site/assets/wasm/*.d.ts site/assets/wasm-run/*.d.ts
 
+echo "== 엔진에 넣지 않은 표준 라이브러리 =="
+# The engine carries the modules NME programs use (crates/nme-stdlib/core.txt);
+# every other module is published here, one file per top-level name, under the
+# name of the cut the engine was built with. Same split, same bytes.
+flock -w 3600 /tmp/big-heavy.lock -c "cargo run --release --locked -q -p nme-stdlib -- site/assets/stdlib"
+
 echo "== 바닥글 판번호 =="
 node scripts/check-site-version.mjs
 
-echo "== 내려받기 진행률용 크기 기록 =="
+echo "== 내용으로 이름 붙이기, 진행률용 크기 기록 =="
 node scripts/stamp-assets.mjs
 
 echo "== 문서 안의 프로그램 전수 시험 =="

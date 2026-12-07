@@ -19,7 +19,7 @@
  * process; no example may contain an unbounded loop either way.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -28,6 +28,7 @@ const SITE = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'site');
 let output = '';
 let answers = [];
 let asked = 0;
+let fetched = [];
 
 /* An example that never stops used to take this process down with it.
  *
@@ -57,13 +58,21 @@ globalThis.nmeHost = {
     output += answer + '\n';
     return answer;
   },
+  // The parts of the standard library the engine does not carry, read from
+  // where the site publishes them (the worker fetches the same files).
+  loadStdlib(file) {
+    fetched.push(file);
+    const path = join(SITE, 'assets/stdlib', file);
+    return existsSync(path) ? new Uint8Array(readFileSync(path)) : new Uint8Array(0);
+  },
 };
 
+const { COMPILER_FILE, ENGINE_FILE } = await import(join(SITE, 'assets/engine-meta.js'));
 const compiler = await import(join(SITE, 'assets/wasm/nme.js'));
-await compiler.default({ module_or_path: readFileSync(join(SITE, 'assets/wasm/nme_bg.wasm')) });
+await compiler.default({ module_or_path: readFileSync(join(SITE, 'assets', COMPILER_FILE)) });
 
 const engine = await import(join(SITE, 'assets/wasm-run/nmerun.js'));
-await engine.default({ module_or_path: readFileSync(join(SITE, 'assets/wasm-run/nmerun_bg.wasm')) });
+await engine.default({ module_or_path: readFileSync(join(SITE, 'assets', ENGINE_FILE)) });
 
 const { EXAMPLES, GROUPS } = await import(join(SITE, 'assets/examples.js'));
 
@@ -90,6 +99,7 @@ for (const [language, list] of Object.entries(EXAMPLES)) {
   for (const example of list) {
     output = '';
     asked = 0;
+    fetched = [];
     answers = (example.answers ?? []).slice();
 
     for (const field of ['id', 'label', 'source', 'expect', 'group']) {
@@ -206,6 +216,13 @@ for (const [language, list] of Object.entries(EXAMPLES)) {
       fail(`${language}/${example.id}`, `the output never contains ${JSON.stringify(example.expect)}`, output);
       continue;
     }
+    /* Every module an example imports is inside the engine, so pressing Run on
+     * one never waits for part of the standard library to download. A module
+     * an example newly needs belongs in crates/nme-stdlib/core.txt. */
+    if (fetched.length > 0) {
+      fail(`${language}/${example.id}`, `had to fetch ${fetched.join(', ')}; add its modules to crates/nme-stdlib/core.txt`);
+      continue;
+    }
     if (asked > answers.length + (example.answers ?? []).length) {
       fail(`${language}/${example.id}`, `asked ${asked} questions but only ${(example.answers ?? []).length} answers are listed`);
       continue;
@@ -213,6 +230,32 @@ for (const [language, list] of Object.entries(EXAMPLES)) {
 
     const firstLine = output.trim().split('\n')[0] ?? '(no output)';
     console.log(`ok    ${language}/${example.id}  ${firstLine.slice(0, 56)}`);
+  }
+}
+
+/* The rest of the standard library: the engine asks for the folder it was
+ * built with, so the site must publish exactly that one, and a module from it
+ * has to arrive and work, while a name Python never had still fails as usual. */
+{
+  const id = engine.stdlib_id();
+  if (!existsSync(join(SITE, 'assets/stdlib', id))) {
+    fail('stdlib', `the engine fetches from assets/stdlib/${id}/, which the build did not write`);
+  }
+  for (const [program, want] of [
+    ['import json\nprint(json.dumps({"a": [1, 2]}))', '{"a": [1, 2]}'],
+    ['from decimal import Decimal\nprint(Decimal("0.1") + Decimal("0.2"))', '0.3'],
+  ]) {
+    output = '';
+    fetched = [];
+    const result = JSON.parse(engine.run(program));
+    if (!result.ok || output.trim() !== want || fetched.length === 0) {
+      fail('stdlib', `${program.split('\n')[0]} did not fetch and run`, result.error ?? output);
+    }
+  }
+  output = '';
+  const missing = JSON.parse(engine.run('import nosuchmodule'));
+  if (missing.ok || !/ModuleNotFoundError: No module named 'nosuchmodule'/.test(missing.error ?? '')) {
+    fail('stdlib', 'importing a name Python never had does not fail as Python does', missing.error);
   }
 }
 

@@ -97,7 +97,10 @@ fn problem_of(diagnostic: &Diagnostic, source: &str) -> Problem {
             .clone()
             .unwrap_or_else(|| diagnostic.message.clone()),
         hint_en: diagnostic.hint.clone(),
-        hint_ko: diagnostic.hint_ko.clone().or_else(|| diagnostic.hint.clone()),
+        hint_ko: diagnostic
+            .hint_ko
+            .clone()
+            .or_else(|| diagnostic.hint.clone()),
         detail_en: explanation.detail_en,
         detail_ko: explanation.detail_ko,
     }

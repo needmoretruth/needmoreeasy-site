@@ -14,7 +14,7 @@
  */
 
 import { EXAMPLES, GROUPS, GROUP_LABELS, ALL_LABEL } from './examples.js';
-import { COMPILER_BYTES, COMPILER_COMMIT, COMPILER_SHA256 } from './engine-meta.js';
+import { COMPILER_BYTES, COMPILER_COMMIT, COMPILER_FILE, COMPILER_SHA256, ENGINE_BYTES, ENGINE_FILE } from './engine-meta.js';
 import type { Example, ExampleGroup, ExampleLanguage } from './examples.js';
 import { themeSpread } from './ui/motion.js';
 
@@ -37,7 +37,7 @@ const TEXT = {
     errorNote: 'fix this line and it will compile',
     bootCompiler: 'fetching the compiler…',
     compiling: 'turning it into Python…',
-    bootEngine: 'fetching the Python engine — 11 MB, once…',
+    bootEngine: 'fetching the Python engine, once…',
     engineReady: 'ready to run',
     waitingToRun: 'the engine has not arrived yet — this will run the moment it does',
     compilerLate: 'The compiler has not arrived, so nothing can run yet. Check your connection and try again.',
@@ -130,7 +130,7 @@ const TEXT = {
     errorNote: '이 줄을 고치면 됩니다',
     bootCompiler: '컴파일러를 내려받는 중입니다…',
     compiling: '파이썬으로 바꾸는 중입니다…',
-    bootEngine: '파이썬 실행기를 내려받는 중입니다 — 11MB, 처음 한 번만…',
+    bootEngine: '파이썬 실행기를 처음 한 번 내려받는 중입니다…',
     engineReady: '실행 준비가 됐습니다',
     waitingToRun: '실행기가 아직 도착하지 않았습니다. 도착하는 즉시 실행합니다.',
     compilerLate: '컴파일러가 도착하지 않아 아직 아무것도 실행할 수 없습니다. 연결을 확인하고 다시 시도해 주세요.',
@@ -992,26 +992,35 @@ function wireGuideFilter(): void {
 
 type ProgressReport = (loaded: number, total: number) => void;
 
-/* `init()` would happily fetch the WebAssembly itself, but then nobody can say
- * how far along it is. Reading the body in chunks costs nothing and turns a
- * blank wait into a progress bar. `expected` is the uncompressed size stamped
- * in at build time, because `content-length` describes the compressed bytes. */
+/* The response itself goes on to `WebAssembly.compileStreaming`, which
+ * compiles while the bytes arrive and lets the browser keep the compiled code
+ * for the next visit; both need the response exactly as `fetch` gave it. A
+ * copy of it is read alongside to turn a blank wait into a progress bar.
+ * `expected` is the uncompressed size stamped in at build time, because
+ * `content-length` describes the compressed bytes. */
 async function fetchWithProgress(url: string, expected: number, onProgress: ProgressReport): Promise<Response> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-  if (!response.body) return response;
+  const copy = response.clone().body;
+  if (!copy) return response;
 
   const total = expected || Number(response.headers.get('content-length')) || 0;
-  let loaded = 0;
   onProgress(0, total);
-  const counted = response.body.pipeThrough(new TransformStream({
-    transform(chunk, controller) {
-      loaded += chunk.byteLength;
-      onProgress(loaded, total);
-      controller.enqueue(chunk);
-    },
-  }));
-  return new Response(counted, { headers: { 'content-type': 'application/wasm' } });
+  void (async () => {
+    const reader = copy.getReader();
+    let loaded = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        loaded += value.byteLength;
+        onProgress(loaded, total);
+      }
+    } catch {
+      // The real download reports its own failure; this copy only counts.
+    }
+  })();
+  return response;
 }
 
 /* --- what the two WebAssembly modules say -------------------------------- */
@@ -1359,8 +1368,8 @@ interface CompileAsk {
  * end whether or not anybody still wants the answer. Every keystroke makes the
  * running compile pointless, so the only way to stop paying for it is to end
  * the thread it is on. That is affordable here because the module is compiled
- * from bytes once — about 5 ms — and every worker after the first is handed
- * that same module, which instantiates in well under a millisecond.
+ * once, while it downloads, and every worker after the first is handed that
+ * same module, which instantiates in well under a millisecond.
  *
  * A request that is thrown away settles to `null` rather than rejecting or
  * hanging for ever. Every caller reads that the same way: a newer answer is
@@ -1376,9 +1385,12 @@ class CompilerLink {
     this.onFatal = onFatal;
   }
 
-  async start(bytes: BufferSource): Promise<void> {
-    this.module = await WebAssembly.compile(bytes);
-    this.spawn();
+  /* The worker's own script loads while the compiler compiles, and is handed
+   * the module the moment it exists. */
+  async start(response: Response): Promise<void> {
+    const worker = this.worker ?? this.spawn();
+    this.module = await WebAssembly.compileStreaming(response);
+    worker.postMessage({ type: 'start', module: this.module });
   }
 
   /* Bumped when the pair turns out to be mismatched, so the next worker is
@@ -1776,6 +1788,13 @@ class Playground {
   debounce: number;
   compilerReady: boolean;
   engineReady: boolean;
+  /* Whether the boot has reached the engine's stage (the compiler is here),
+   * and how far the engine's download had got by then. */
+  engineShown = false;
+  engineLoaded = 0;
+  engineTotal = 0;
+  /* Why the engine failed, when that happened before its stage began. */
+  engineFailed: string | null = null;
   pendingRun: boolean;
   running: boolean;
   readonly sharedMemory: SharedAnswerMemory | null;
@@ -4004,20 +4023,24 @@ class Playground {
     setTimeout(() => { band.removeAttribute('data-flash'); }, 600);
   }
 
-  /* Boot happens in two visible stages: the compiler (small, needed to show
-   * any Python at all) and then the engine (large, needed only to press Run).
-   * Neither is allowed to fail quietly. */
+  /* Boot shows two stages: the compiler (needed to show any Python at all)
+   * and then the engine (needed to press Run). Both downloads start at once,
+   * though: the engine's worker is created before the compiler is asked for,
+   * so a visitor who presses Run as soon as the Python shows does not wait for
+   * a download that only began then. The bar follows the compiler first and
+   * the engine after it. Neither is allowed to fail quietly. */
   async start(): Promise<void> {
     this.runButton.disabled = true;
+    this.preloadEngine();
     this.note.textContent = TEXT.bootCompiler;
     this.setProgress(0, COMPILER_BYTES);
     try {
-      const source = await fetchWithProgress(
-        new URL('./wasm/nme_bg.wasm', import.meta.url).href,
+      const response = await fetchWithProgress(
+        new URL(`./${COMPILER_FILE}`, import.meta.url).href,
         COMPILER_BYTES,
         (loaded, total) => this.setProgress(loaded, total),
       );
-      await this.compiler.start(await source.arrayBuffer());
+      await this.compiler.start(response);
     } catch (error) {
       this.hideProgress();
       this.note.textContent = '';
@@ -4030,13 +4053,44 @@ class Playground {
   }
 
   startEngine(): void {
+    this.engineShown = true;
+    const failed = this.engineFailed;
+    if (failed !== null) {
+      this.engineFailed = null;
+      this.engineDown(failed);
+      return;
+    }
+    if (this.engineReady) {
+      this.onWorkerMessage({ type: 'ready' });
+      return;
+    }
     this.note.textContent = TEXT.bootEngine;
-    this.setProgress(0, 0);
-    this.ensureWorker().postMessage({ type: 'preload' });
+    this.setProgress(this.engineLoaded, this.engineTotal);
+    this.preloadEngine();
+  }
+
+  /* Asks the worker to get the engine ready. The first worker is handed the
+   * module the page has been compiling since it opened; a worker started again
+   * after a failure fetches its own copy, past whatever the browser held. */
+  preloadEngine(): void {
+    const worker = this.ensureWorker();
+    const early = this.workerTag === 0 ? engineDownload : null;
+    if (!early) {
+      worker.postMessage({ type: 'preload' });
+      return;
+    }
+    if (!early.listen) {
+      early.listen = (loaded, total) => this.onWorkerMessage({ type: 'progress', loaded, total });
+      early.listen(early.loaded, early.total);
+    }
+    early.module.then(
+      (module) => worker.postMessage({ type: 'preload', module }),
+      () => worker.postMessage({ type: 'preload' }),
+    );
   }
 
   /* One worker serves every run: each `run` call builds a fresh interpreter
-   * inside it, so nothing carries over, and the 11 MB engine is instantiated
+   * inside it, so nothing carries over, and the engine is instantiated
    * once instead of once per press. */
   ensureWorker(): Worker {
     let worker = this.worker;
@@ -4044,11 +4098,17 @@ class Playground {
       const script = this.workerTag === 0
         ? '/assets/play-worker.js'
         : `/assets/play-worker.js?again=${this.workerTag}`;
-      worker = new Worker(script, { type: 'module' });
+      worker = (this.workerTag === 0 ? engineDownload?.takeWorker() : null) ?? new Worker(script, { type: 'module' });
       worker.onmessage = (event: MessageEvent<unknown>) => this.onWorkerMessage(event.data);
       worker.onerror = (event: ErrorEvent) => {
         this.engineReady = false;
-        const gaveUp = this.engineDown(event.message || String(event));
+        const error = event.message || String(event);
+        // Still the compiler's stage: tell about it when the engine's begins.
+        if (!this.engineShown) {
+          this.engineFailed = error;
+          return;
+        }
+        const gaveUp = this.engineDown(error);
         if (gaveUp && this.running) this.finish(TEXT.failed);
       };
       this.worker = worker;
@@ -4077,7 +4137,7 @@ class Playground {
    * it is worth one quiet attempt before anybody is told anything. */
   async healCompiler(): Promise<void> {
     this.pythonState.textContent = TEXT.engineRepair;
-    await this.refreshFiles(['./wasm/nme.js', './wasm/nme_bg.wasm']);
+    await this.refreshFiles(['./compile-worker.js']);
     this.compiler.refresh();
     await this.start();
   }
@@ -4121,12 +4181,14 @@ class Playground {
    * So the page fetches both past the cache, throws the worker away and starts
    * a new one from a URL it has not used, which gives it a module list of its
    * own. Once per visit — if the fresh pair fails too, the cause is not the
-   * cache and saying so is more use than fetching 11 MB again. */
+   * cache and saying so is more use than fetching the engine again. */
   async healEngine(): Promise<void> {
     this.engineHealed = true;
     this.engineHealing = true;
     this.note.textContent = TEXT.engineRepair;
-    await this.refreshFiles(['./wasm-run/nmerun.js', './wasm-run/nmerun_bg.wasm']);
+    // The engine's own file is named by its contents and cannot be stale; the
+    // worker script, which carries the code that binds it, can be.
+    await this.refreshFiles(['./play-worker.js']);
     this.dropWorker();
     this.workerTag += 1;
     this.engineHealing = false;
@@ -4304,7 +4366,7 @@ class Playground {
       this.note.textContent = TEXT.waitingToRun;
       this.runButton.disabled = true;
       this.stopButton.disabled = false;
-      this.ensureWorker().postMessage({ type: 'preload' });
+      this.preloadEngine();
       return;
     }
 
@@ -4343,10 +4405,16 @@ class Playground {
     if (!message) return;
     switch (message.type) {
       case 'progress':
-        if (!this.engineReady) this.setProgress(message.loaded, message.total);
+        this.engineLoaded = message.loaded;
+        this.engineTotal = message.total;
+        // While the compiler is still arriving the bar is its own.
+        if (!this.engineReady && this.engineShown) this.setProgress(message.loaded, message.total);
         break;
       case 'ready':
         this.engineReady = true;
+        // The engine can land before the compiler does; the page then waits
+        // for the compiler, whose stage `startEngine` closes by coming here.
+        if (!this.engineShown) break;
         this.hideProgress();
         this.hideAlert();
         this.setStatus('ready');
@@ -4380,7 +4448,12 @@ class Playground {
       case 'fatal':
         if (!this.engineReady) {
           // It never started, so this is a download problem, not the
-          // visitor's program failing.
+          // visitor's program failing. Said when the engine's stage begins
+          // if the compiler is still arriving.
+          if (!this.engineShown) {
+            this.engineFailed = message.error;
+            break;
+          }
           if (this.engineDown(message.error)) this.finish('');
           break;
         }
@@ -4465,6 +4538,43 @@ function readSlot(value: unknown): Slot | null {
 }
 
 /* --- boot ---------------------------------------------------------------- */
+
+/* The engine is the longest wait on the page, so it is fetched before anything
+ * else here is wired. The download itself began earlier still: the page's head
+ * preloads the same file, and this fetch takes that download over. The browser
+ * compiles it on its own threads as the bytes arrive, and the playground's
+ * worker is handed the compiled module (see `preloadEngine`). */
+class EngineDownload {
+  loaded = 0;
+  total = ENGINE_BYTES;
+  listen: ProgressReport | null = null;
+  readonly module: Promise<WebAssembly.Module>;
+  /* Started here too, so its own script has loaded by the time the module is
+   * compiled. Until the playground adopts it, its messages wait in the queue:
+   * the rest of this file runs in the same task, so the playground's handler
+   * is in place before any can be delivered. */
+  private worker: Worker | null = new Worker('/assets/play-worker.js', { type: 'module' });
+
+  takeWorker(): Worker | null {
+    const worker = this.worker;
+    this.worker = null;
+    return worker;
+  }
+
+  constructor() {
+    const url = new URL(`./${ENGINE_FILE}`, import.meta.url).href;
+    this.module = fetchWithProgress(url, ENGINE_BYTES, (loaded, total) => {
+      this.loaded = loaded;
+      this.total = total;
+      this.listen?.(loaded, total);
+    }).then((response) => WebAssembly.compileStreaming(response));
+    // A failure here is told by the worker, which then fetches the file
+    // itself and reports what goes wrong the way it always has.
+    this.module.catch(() => undefined);
+  }
+}
+
+const engineDownload = document.querySelector('#playground') ? new EngineDownload() : null;
 
 rememberLanguageChoice();
 wireTheme();

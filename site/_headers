@@ -24,12 +24,22 @@
 /install.ps1
   Content-Type: text/plain; charset=utf-8
 
-# No Cache-Control overrides here on purpose (the edge keeps every file until
-# the next deploy's purge: ~/host edge/cache.json `wholeHosts`). Cloudflare Pages already sends
-# `max-age=0, must-revalidate`, which makes a redeploy visible immediately and
-# still lets the browser skip re-downloading an unchanged 6 MB engine (it gets
-# a 304). An earlier one-hour max-age here served a stale stylesheet for an
-# hour after a fix went live.
+# Pages sends `max-age=0, must-revalidate` for everything else, which makes a
+# redeploy visible immediately (an earlier one-hour max-age here served a stale
+# stylesheet for an hour after a fix went live). The edge keeps every file
+# until the next deploy's purge (~/host edge/cache.json `wholeHosts`).
+#
+# The two WebAssembly files and the fetched parts of Python's standard library
+# are the exception: their names carry a hash of their contents
+# (scripts/stamp-assets.mjs, crates/nme-stdlib), so a name is never reused for
+# other bytes and the browser may keep them for good. A returning visitor then
+# fetches neither file and does not even ask whether it changed.
+/assets/wasm/nme_bg.*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/wasm-run/nmerun_bg.*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/stdlib/*
+  Cache-Control: public, max-age=31536000, immutable
 
 # --- common headers of the NMT ecosystem, generated from its product list; do not edit by hand ---
 /*

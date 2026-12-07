@@ -1,0 +1,17 @@
+[package]
+name = "nme-stdlib"
+description = "Splits the frozen Python standard library the playground ships into the part every NME program needs and the rest, which the browser fetches only when a program imports it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The same frozen standard library the engine used to carry whole. Splitting
+# the bytes it already produced, rather than compiling the Python again, keeps
+# every module exactly what it was.
+rustpython-pylib = { version = "0.4", features = ["freeze-stdlib"] }
+rustpython-compiler-core = "0.4"

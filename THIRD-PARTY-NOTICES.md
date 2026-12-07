@@ -38,8 +38,11 @@ Full text: `licenses/LGPL-3.0.txt` and `licenses/GPL-3.0.txt`.
 ### The Python standard library — PSF-2.0
 
 `rustpython-pylib` freezes the pure-Python half of the CPython standard library
-(`random`, `json`, `datetime`, `hashlib`, `secrets`, and the rest) into the
-binary, which is how `import random` works with no file system to read from.
+(`random`, `json`, `datetime`, `hashlib`, `secrets`, and the rest), which is
+how `import random` works with no file system to read from. The modules most
+programs use are compiled into the engine; the rest ships beside it as files
+under `assets/stdlib/` that the playground downloads when a program imports
+one. Both halves are the same PSF code.
 That code is Python Software Foundation copyright, under the PSF licence.
 
 Full text: `licenses/PSF-2.0.txt`.

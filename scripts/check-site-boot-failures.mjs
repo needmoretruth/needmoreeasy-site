@@ -22,7 +22,7 @@ const browser = await chromium.launch();
 // 1) the compiler never arrives
 {
   const page = await (await browser.newContext()).newPage();
-  await page.route('**/wasm/nme_bg.wasm', (route) => route.abort());
+  await page.route('**/wasm/nme_bg.*.wasm', (route) => route.abort());
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#boot-alert:not([hidden])', { timeout: 30000 });
   const said = ((await page.locator('#boot-alert p').textContent()) ?? '').trim();
@@ -35,7 +35,7 @@ const browser = await chromium.launch();
 // 2) the engine never arrives, and Run is pressed anyway
 {
   const page = await (await browser.newContext()).newPage();
-  await page.route('**/wasm-run/nmerun_bg.wasm', (route) => route.abort());
+  await page.route('**/wasm-run/nmerun_bg.*.wasm', (route) => route.abort());
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.querySelector('#run').disabled, null, { timeout: 30000 });
   await page.click('#run');
@@ -49,7 +49,7 @@ const browser = await chromium.launch();
 // 3) the engine is slow: Run must say so, keep the bar moving, then fire itself
 {
   const page = await (await browser.newContext()).newPage();
-  await page.route('**/wasm-run/nmerun_bg.wasm', async (route) => {
+  await page.route('**/wasm-run/nmerun_bg.*.wasm', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 6000));
     await route.continue();
   });
@@ -81,15 +81,17 @@ const browser = await chromium.launch();
  *   "__wbg_readLine_…": function import requires a callable
  *
  * which the owner ran into on 2026-08-23. Nothing they can do clears it: every
- * reload finds the same stale copy. So the page fetches both halves past the
- * cache and starts a new worker, once. Here the first request for the script
- * is answered with one from "another build", and the page has to come back
- * from it on its own.
+ * reload finds the same stale copy. The binding now travels inside the worker
+ * script and the WebAssembly is named by its contents, so the worker script is
+ * the one half that can be stale: the page fetches it past the cache and
+ * starts a new worker, once. Here the first request for that script is
+ * answered with one from "another build", and the page has to come back from
+ * it on its own.
  */
 {
   const page = await (await browser.newContext()).newPage();
   let served = 0;
-  await page.route('**/wasm-run/nmerun.js', async (route) => {
+  await page.route('**/play-worker.js*', async (route) => {
     served += 1;
     const response = await route.fetch();
     const real = await response.text();

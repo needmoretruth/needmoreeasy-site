@@ -81,9 +81,13 @@ tests a different code path than production.
 - **The compiler is pinned.** `crates/nme-web/Cargo.toml` names one upstream
   commit. Moving it changes what the site teaches, so move it deliberately and
   re-run the example check.
-- **Two modules, on purpose.** The compiler is ~0.75 MB over the wire and loads
-  with the page; the Python engine is ~6 MB and loads only when someone presses
-  Run. Merging them would make every visitor pay for the engine.
+- **Two modules, on purpose.** The compiler (~0.9 MB over the wire) and the
+  Python engine (~2 MB) download side by side, each in its own worker, and both
+  file names carry a hash of their bytes so a returning visitor's browser keeps
+  them for good. The engine holds only the standard library modules listed in
+  `crates/nme-stdlib/core.txt`; the rest is published under `assets/stdlib/` and
+  fetched the first time a program imports it. A module the playground examples
+  import belongs in that list (the example check fails otherwise).
 - **The browser engine is RustPython, not CPython.** It has no file system and
   no network. The site says so next to the playground; keep that true.
 - **`site/_headers` carries the security policy.** A new third-party asset means

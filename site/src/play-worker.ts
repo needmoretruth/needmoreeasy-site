@@ -24,13 +24,18 @@
  * `time.sleep(3)`, which traps in this interpreter. A worker is allowed to
  * block, so the wait happens here.
  *
+ * `nmeHost.loadStdlib` blocks too: most of Python's standard library is not in
+ * the engine but published beside it, and a program that imports from it
+ * waits here while that part is fetched (once per worker; see
+ * `crates/nme-run/src/stdlib.rs`).
+ *
  * This is the source. `scripts/build-scripts.mjs` type-checks it against the
  * worker's own libraries — there is no `document` in here — and compiles it to
  * `site/assets/play-worker.js`, which is the module worker the page starts.
  */
 
-import init, { run } from './wasm-run/nmerun.js';
-import { ENGINE_BYTES } from './engine-meta.js';
+import init, { prepare, run } from './wasm-run/nmerun.js';
+import { ENGINE_BYTES, ENGINE_FILE } from './engine-meta.js';
 
 /* What the WebAssembly module calls back into. The three names and their
  * signatures are fixed by `crates/nme-run/src/lib.rs`, which imports them with
@@ -40,6 +45,7 @@ interface NmeHost {
   write(text: string): void;
   sleep(seconds: number): void;
   readLine(prompt: string): string;
+  loadStdlib(file: string): Uint8Array;
 }
 
 declare global {
@@ -103,42 +109,81 @@ globalThis.nmeHost = {
     // TextDecoder refuses views backed by shared memory, so copy out first.
     return DECODER.decode(new Uint8Array(bytes.subarray(0, length)));
   },
+
+  // Python's import is synchronous, and so is this: a worker may block on a
+  // request. The files are named by the cut they belong to, so the browser
+  // keeps them for good. No bytes back means it failed, which the engine
+  // reports as an ImportError saying the fetch failed.
+  loadStdlib(file) {
+    try {
+      const request = new XMLHttpRequest();
+      request.open('GET', new URL(`./stdlib/${file}`, import.meta.url).href, false);
+      request.responseType = 'arraybuffer';
+      request.send();
+      const body: unknown = request.response;
+      if (request.status !== 200 || !(body instanceof ArrayBuffer)) return new Uint8Array(0);
+      return new Uint8Array(body);
+    } catch {
+      return new Uint8Array(0);
+    }
+  },
 };
 
-/* The engine is the one big download on the site, so it is fetched by hand
- * rather than by `init()` alone: reading the body in chunks is the only way to
- * tell the page how far along it is. Cloudflare compresses the transfer, so
- * `content-length` would be the compressed size — the real uncompressed size
- * is stamped into `engine-meta.js` at build time and used instead. */
-async function loadEngine(): Promise<void> {
-  const url = new URL('./wasm-run/nmerun_bg.wasm', import.meta.url);
+/* The page compiles the engine while it loads and hands over the module; a
+ * worker started again after a failure fetches the file itself. */
+async function loadEngine(module: WebAssembly.Module | null): Promise<void> {
+  if (module) {
+    await init({ module_or_path: module });
+  } else {
+    await fetchEngine();
+  }
+  // The interpreter for the first run is built now, while the visitor is still
+  // reading, so that Run starts the program at once.
+  prepare();
+  postMessage({ type: 'progress', loaded: ENGINE_BYTES, total: ENGINE_BYTES });
+}
+
+/* The engine is the one big download on the site, and the browser is handed
+ * the response itself: compiling while it downloads, and keeping the compiled
+ * code for the next visit, both work only when the module comes straight from
+ * `fetch`. A copy of the same response is read alongside to tell the page how
+ * far along it is. Cloudflare compresses the transfer, so `content-length`
+ * would be the compressed size; the real size is stamped into
+ * `engine-meta.js` at build time and used instead.
+ *
+ * The file name carries a hash of its contents, so the browser may keep it for
+ * good and a returning visitor fetches nothing. */
+async function fetchEngine(): Promise<void> {
+  const url = new URL(`./${ENGINE_FILE}`, import.meta.url);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${url.pathname}`);
 
   const total = ENGINE_BYTES || Number(response.headers.get('content-length')) || 0;
-  let loaded = 0;
   postMessage({ type: 'progress', loaded: 0, total });
+  const copy = response.clone().body;
+  if (copy) void count(copy, total);
 
-  const counted = response.body
-    ? response.body.pipeThrough(new TransformStream({
-        transform(chunk, controller) {
-          loaded += chunk.byteLength;
-          postMessage({ type: 'progress', loaded, total });
-          controller.enqueue(chunk);
-        },
-      }))
-    : null;
-
-  const source = counted
-    ? new Response(counted, { headers: { 'content-type': 'application/wasm' } })
-    : response;
-  await init({ module_or_path: source });
-  postMessage({ type: 'progress', loaded: total, total });
+  await init({ module_or_path: response });
 }
 
-async function ensureReady(): Promise<void> {
+async function count(body: ReadableStream<Uint8Array>, total: number): Promise<void> {
+  const reader = body.getReader();
+  let loaded = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      loaded += value.byteLength;
+      postMessage({ type: 'progress', loaded, total });
+    }
+  } catch {
+    // The real download reports its own failure; this copy only counts.
+  }
+}
+
+async function ensureReady(module: WebAssembly.Module | null = null): Promise<void> {
   if (!ready) {
-    ready = loadEngine().then(() => postMessage({ type: 'ready' }));
+    ready = loadEngine(module).then(() => postMessage({ type: 'ready' }));
   }
   return ready;
 }
@@ -147,12 +192,15 @@ async function ensureReady(): Promise<void> {
  * free of type assertions: the message arrives as `unknown`, and a message
  * that is not one of these two is ignored, exactly as before. */
 type HostMessage =
-  | { readonly type: 'preload' }
+  | { readonly type: 'preload'; readonly module: WebAssembly.Module | null }
   | { readonly type: 'run'; readonly python: string; readonly sab: SharedArrayBuffer | null; readonly answers: string[] | null };
 
 function readHostMessage(data: unknown): HostMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null;
-  if (data.type === 'preload') return { type: 'preload' };
+  if (data.type === 'preload') {
+    const module = 'module' in data && data.module instanceof WebAssembly.Module ? data.module : null;
+    return { type: 'preload', module };
+  }
   if (data.type !== 'run') return null;
   const python = 'python' in data ? data.python : undefined;
   if (typeof python !== 'string') return null;
@@ -210,7 +258,7 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
   const message = readHostMessage(event.data);
   if (!message) return;
   if (message.type === 'preload') {
-    ensureReady().catch((error: unknown) => postMessage({ type: 'fatal', error: String(error) }));
+    ensureReady(message.module).catch((error: unknown) => postMessage({ type: 'fatal', error: String(error) }));
     return;
   }
 
@@ -237,9 +285,12 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
     // A trap inside the interpreter (out of memory, stack exhaustion) lands
     // here. Say so plainly instead of leaving the page waiting forever.
     postMessage({ type: 'fatal', error: String(error) });
+    return;
   }
+  // The next run's interpreter, built after this one's answer has gone out.
+  setTimeout(prepare, 0);
 };
 
-// The page creates this worker while the visitor is still reading, so the
-// engine download starts before Run is pressed rather than during it.
-ensureReady().catch((error: unknown) => postMessage({ type: 'fatal', error: String(error) }));
+// Nothing loads until the page says how: it sends `preload` as soon as it
+// creates this worker, with the module it has already compiled when it has
+// one, so starting a download here would only fetch the engine twice.

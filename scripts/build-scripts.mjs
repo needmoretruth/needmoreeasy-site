@@ -14,11 +14,15 @@
  *   site/src/play-worker.ts  -> site/assets/play-worker.js  module worker
  *   site/src/compile-worker.ts -> site/assets/compile-worker.js  module worker
  *
- * Three imports are deliberately left alone rather than bundled in:
- * `./wasm/nme.js` and `./wasm-run/nmerun.js` are wasm-bindgen glue that
- * `deploy.sh` regenerates, and `./engine-meta.js` is written by
- * `scripts/stamp-assets.mjs` after the WebAssembly is built. Bundling any of
- * them would freeze a copy of a file that is meant to be replaced.
+ * The wasm-bindgen glue (`./wasm/nme.js`, `./wasm-run/nmerun.js`) and
+ * `./engine-meta.js` are bundled in. They change with every WebAssembly build,
+ * so this must run after one: `deploy.sh` builds, then stamps
+ * (`scripts/stamp-assets.mjs`), then runs this, and `scripts/serve.mjs`
+ * rebuilds when any of the three is newer than these outputs. Bundling them is
+ * what lets a worker start from one script instead of fetching three in a
+ * row, and keeps the engine's binding code and the name of the engine it binds
+ * in the same file, so the two cannot come from different builds.
+ * `./examples.js` stays a file of its own.
  *
  * Nothing is minified and no source map is written: these files are small, and
  * anyone who opens the developer tools on this site should be able to read
@@ -64,24 +68,35 @@ const ENTRIES = [
     entry: 'site.ts',
     out: 'site.js',
     format: 'esm',
-    external: ['./wasm/nme.js', './examples.js', './engine-meta.js'],
+    external: ['./examples.js'],
     banner: 'Compiled from site/src/site.ts.',
   },
   {
     entry: 'play-worker.ts',
     out: 'play-worker.js',
     format: 'esm',
-    external: ['./wasm-run/nmerun.js', './engine-meta.js'],
+    external: [],
     banner: 'Compiled from site/src/play-worker.ts.',
   },
   {
     entry: 'compile-worker.ts',
     out: 'compile-worker.js',
     format: 'esm',
-    external: ['./wasm/nme.js'],
+    external: [],
     banner: 'Compiled from site/src/compile-worker.ts.',
   },
 ];
+
+/* The bundled build outputs are imported from site/src/ by the path they have
+ * next to the compiled script in site/assets/; this points esbuild there. */
+const FROM_ASSETS = {
+  name: 'from-assets',
+  setup(build) {
+    build.onResolve({ filter: /^\.\/(engine-meta\.js|wasm\/nme\.js|wasm-run\/nmerun\.js)$/ }, (args) => ({
+      path: join(OUT, args.path),
+    }));
+  },
+};
 
 const TSC = join(ROOT, 'node_modules/.bin/tsc');
 
@@ -114,6 +129,7 @@ for (const one of ENTRIES) {
     sourcemap: false,
     legalComments: 'none',
     external: one.external,
+    plugins: [FROM_ASSETS],
     banner: {
       js: `/* ${one.banner} Do not edit: node scripts/build-scripts.mjs overwrites it. */`,
     },
