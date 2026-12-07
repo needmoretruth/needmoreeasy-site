@@ -6,7 +6,8 @@
  * `_headers` can let the browser keep them for good: a returning visitor
  * fetches neither file and does not even ask whether it changed, and a new
  * build is a new name, so nobody is ever served a stale one. wasm-pack writes
- * the plain name; this renames it and removes the previous build's file.
+ * the plain name; this renames it, keeps the previous build's file for pages
+ * an edge still holds, and removes older ones.
  *
  * The sizes are for a truthful progress bar — the browser only sees the
  * compressed `content-length`, which would make the bar finish at about a
@@ -25,7 +26,7 @@
  * Scripts that load the engine themselves read the names from engine-meta.js.
  */
 
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -45,12 +46,18 @@ function name(dir, stem) {
   if (existsSync(plain)) {
     const bytes = readFileSync(plain);
     const file = `${stem}.${sha256(bytes).slice(0, 12)}.wasm`;
-    for (const old of readdirSync(folder).filter(hashed)) if (old !== file) rmSync(join(folder, old));
+    // The previous build's file stays: for a few minutes after a deploy an
+    // edge can still serve the page that asks for it. Older ones go.
+    const earlier = readdirSync(folder).filter((one) => hashed(one) && one !== file)
+      .sort((a, b) => statSync(join(folder, b)).mtimeMs - statSync(join(folder, a)).mtimeMs);
+    for (const old of earlier.slice(1)) rmSync(join(folder, old));
     renameSync(plain, join(folder, file));
     return { path: `${dir}/${file}`, bytes };
   }
-  const found = readdirSync(folder).filter(hashed);
-  if (found.length !== 1) throw new Error(`${dir}: ${stem}.wasm가 없고 이름 붙인 파일이 ${found.length}개입니다. 다시 빌드하세요`);
+  // With no fresh build, the newest hashed file is the current one.
+  const found = readdirSync(folder).filter(hashed)
+    .sort((a, b) => statSync(join(folder, b)).mtimeMs - statSync(join(folder, a)).mtimeMs);
+  if (found.length === 0) throw new Error(`${dir}: ${stem}.wasm도 이름 붙인 파일도 없습니다. 다시 빌드하세요`);
   return { path: `${dir}/${found[0]}`, bytes: readFileSync(join(folder, found[0])) };
 }
 
