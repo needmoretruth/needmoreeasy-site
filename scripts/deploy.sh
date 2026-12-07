@@ -179,8 +179,10 @@ esac
 # (~/host README 17; a regression shows red in the flow watch).
 if [ -x "$HOME/host/bin/edge-cache" ] && [ -x "$HOME/host/edge/speed/run.sh" ]; then
   mkdir -p "$HOME/.local/state/host-deploy"
-  setsid nohup sh -c '"$0" warm needmoreeasy.com; exec "$1" --hosts needmoreeasy.com --quiet' \
-    "$HOME/host/bin/edge-cache" "$HOME/host/edge/speed/run.sh" \
+  # The fill waits until every data centre serves this build (the front page's hash): Pages reaches each data
+  # centre a little after the deploy returns, and an earlier fill put the old page back for minutes (12-07).
+  setsid nohup sh -c '"$0" warm --release "needmoreeasy.com=sha256:$2" needmoreeasy.com; exec "$1" --hosts needmoreeasy.com --quiet' \
+    "$HOME/host/bin/edge-cache" "$HOME/host/edge/speed/run.sh" "$(sha256sum site/index.html | cut -d' ' -f1)" \
     >>"$HOME/.local/state/host-deploy/edge-warm.log" 2>&1 </dev/null &
   echo "  edge fill and speed check started in the background (~/.local/state/host-deploy/edge-warm.log)"
 fi
