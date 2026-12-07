@@ -1,7 +1,7 @@
 /* The footer names the compiler version the site is built against. It is
  * written into the two front pages by hand, so it can fall behind the pinned
  * commit without anything else noticing — which is exactly what happened
- * between 0.0.1-beta.160 and 0.2.0. This check makes that a red light.
+ * between 0.0.1-beta.160 and 0.2.0. This check makes that fail.
  *
  *   node scripts/check-site-version.mjs
  */

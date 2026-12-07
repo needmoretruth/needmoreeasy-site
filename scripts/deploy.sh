@@ -176,7 +176,7 @@ esac
 # a deploy visible. Then, in the background and never waited for: the edge is
 # filled again from here (Tokyo, Osaka, Hong Kong, where Korea lands), and the
 # ecosystem's speed check measures these pages against their own recent runs
-# (~/host README 17; a regression shows red in the flow watch).
+# (~/host README 17; a regression shows failing in the flow watch).
 if [ -x "$HOME/host/bin/edge-cache" ] && [ -x "$HOME/host/edge/speed/run.sh" ]; then
   mkdir -p "$HOME/.local/state/host-deploy"
   # The fill waits until every data centre serves this build (the front page's hash): Pages reaches each data

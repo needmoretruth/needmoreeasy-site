@@ -115,7 +115,7 @@ ok('그래도 파일 1은 그대로', (await page.inputValue('#editor')) === MIN
  * playground is never constructed again, and the check quietly exercised the
  * `hashchange` path instead. Meanwhile the real path — arriving at the site
  * from one of the 885 "run this" links in the guides — wiped all three files,
- * and this check stayed green through it. Leaving the page first is what makes
+ * and this check kept passing through it. Leaving the page first is what makes
  * the next `goto` a fresh load. */
 await page.goto('about:blank');
 await page.goto(BASE + '/ko/index.html#code=7JWI64WV7ZWY7IS47JqUISDrp5DtlbTspJgK', { waitUntil: 'load' });

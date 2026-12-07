@@ -217,7 +217,7 @@ for (const theme of ['light', 'dark']) {
          * numbers, the running caret and the alert mark. `getComputedStyle`
          * with no second argument cannot see any of it, so a sweep over child
          * text nodes misses every one — which is how a placeholder sat at
-         * 4.27:1 on the dark page with the check green. */
+         * 4.27:1 on the dark page with the check passing. */
         const drawn = (el, part) => {
           const style = getComputedStyle(el, part);
           const ink = parse(style.color);
