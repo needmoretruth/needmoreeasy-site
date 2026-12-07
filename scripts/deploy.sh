@@ -165,6 +165,20 @@ case $purge in *"from location"*)
   echo "Cloudflare refused this address for the token (the home IP changed?): run ~/host/bin/cf-tokens home" >&2 ;;
 esac
 
+# Cloudflare keeps every file and page of this site at the edge until the next
+# deploy (~/host edge/cache.json `wholeHosts`), so the purge above is what makes
+# a deploy visible. Then, in the background and never waited for: the edge is
+# filled again from here (Tokyo, Osaka, Hong Kong, where Korea lands), and the
+# ecosystem's speed check measures these pages against their own recent runs
+# (~/host README 17; a regression shows red in the flow watch).
+if [ -x "$HOME/host/bin/edge-cache" ] && [ -x "$HOME/host/edge/speed/run.sh" ]; then
+  mkdir -p "$HOME/.local/state/host-deploy"
+  setsid nohup sh -c '"$0" warm needmoreeasy.com; exec "$1" --hosts needmoreeasy.com --quiet' \
+    "$HOME/host/bin/edge-cache" "$HOME/host/edge/speed/run.sh" \
+    >>"$HOME/.local/state/host-deploy/edge-warm.log" 2>&1 </dev/null &
+  echo "  edge fill and speed check started in the background (~/.local/state/host-deploy/edge-warm.log)"
+fi
+
 echo "== 외부에서 실제 확인 =="
 for url in https://needmoreeasy.com/ https://needmoreeasy.com/ko/; do
   code=$(curl -sS -o /dev/null --max-time 40 --retry 4 --retry-delay 5 --retry-all-errors -w '%{http_code}' "$url")

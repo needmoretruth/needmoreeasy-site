@@ -24,7 +24,8 @@
 /install.ps1
   Content-Type: text/plain; charset=utf-8
 
-# No Cache-Control overrides here on purpose. Cloudflare Pages already sends
+# No Cache-Control overrides here on purpose (the edge keeps every file until
+# the next deploy's purge: ~/host edge/cache.json `wholeHosts`). Cloudflare Pages already sends
 # `max-age=0, must-revalidate`, which makes a redeploy visible immediately and
 # still lets the browser skip re-downloading an unchanged 6 MB engine (it gets
 # a 304). An earlier one-hour max-age here served a stale stylesheet for an

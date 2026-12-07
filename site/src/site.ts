@@ -255,30 +255,8 @@ function rememberLanguageChoice(): void {
   });
 }
 
-/* A visitor whose browser asks for Korean, and who has never chosen a language
- * here, is forwarded once to the Korean twin of the page they opened — the one
- * the page names in its `hreflang="ko"` link. A shared link to an English guide
- * used to land such a visitor on the Korean home page instead, losing the guide.
- * A page with no Korean twin (the 404 page) does not forward. Anyone who clicks
- * "EN" stays. */
-function forwardKoreanSpeakersOnce(): void {
-  if (LANG !== 'en') return;
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(STORE_KEY);
-  } catch {
-    return;
-  }
-  if (stored) return;
-  const wantsKorean = (navigator.languages || [navigator.language || ''])
-    .some((tag) => String(tag).toLowerCase().startsWith('ko'));
-  if (!wantsKorean) return;
-  const twin = document.querySelector('link[rel="alternate"][hreflang="ko"]');
-  const href = twin instanceof HTMLLinkElement ? twin.getAttribute('href') : null;
-  if (!href) return;
-  const target = new URL(href, location.href);
-  location.replace(target.pathname + location.search + location.hash);
-}
+/* The forward of a Korean browser to the Korean twin runs in the head script
+ * (theme.ts), before the English page loads its stylesheets and fonts. */
 
 /* --- theme, motion, depth ------------------------------------------------ */
 
@@ -4488,7 +4466,6 @@ function readSlot(value: unknown): Slot | null {
 
 /* --- boot ---------------------------------------------------------------- */
 
-forwardKoreanSpeakersOnce();
 rememberLanguageChoice();
 wireTheme();
 wireHeroLines();
