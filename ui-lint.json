@@ -1,0 +1,9 @@
+{
+  "$about": "What `ui lint` (the shared NMT look) lets this product keep: `own` names parts the shared catalogue does not have (a class or component name, * for any run of letters), `skip` names files whose values are a picture or are made from other files. Each says why. A part the catalogue has never goes here: use the shared one (ui-move.json lists what still has to move).",
+  "own": {
+    "editor": "the playground's code editor (line numbers, highlighting, the compiler's marks); the catalogue's nmt-editor writes prose",
+    "editor-*": "the pieces of the playground's code editor; the catalogue's nmt-editor writes prose",
+    "term-*": "the terminal of the playground; the catalogue has no terminal"
+  },
+  "skip": {}
+}

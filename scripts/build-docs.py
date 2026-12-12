@@ -610,6 +610,7 @@ def page_shell(
 <link rel="stylesheet" href="/assets/ui/base.css">
 <link rel="stylesheet" href="/assets/ui/motion.css">
 <link rel="stylesheet" href="/assets/ui/chrome.css">
+<link rel="stylesheet" href="/assets/ui/components.css">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body class="nmt-body">
