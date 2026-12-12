@@ -1,10 +1,7 @@
 {
  "$about": "What nme still draws by hand where the shared NMT look has a part or a variable, listed when `ui lint` arrived (2026-12-12): file, then rule and subject with a count. Written by `ui lint --product nme --prune` (bin/ui.mjs of the shared look), which only lowers it. A new finding is fixed, not listed. Empty is the end of the move.",
- "total": 515,
+ "total": 511,
  "files": {
-  "site/404.html": {
-   "page 404.html": 1
-  },
   "site/assets/site.css": {
    "colour #000": 3,
    "colour #000000": 1,
@@ -112,8 +109,6 @@
    "shadow inset 0 -2px 0 var(--ink)": 1,
    "shadow inset 2px 0 0 var(--ink)": 1,
    "shadow inset 3px 0 0 var(--ink)": 1,
-   "space -8px": 1,
-   "space -8px -6px": 1,
    "space 0.15rem": 5,
    "space 0.15rem 0.4rem": 1,
    "space 0.15rem 0.7rem": 1,
@@ -225,7 +220,6 @@
    "space 2rem": 5,
    "space 2rem 3.5rem": 1,
    "space 3.5rem 7rem": 1,
-   "space 4px": 1,
    "space 5.6rem": 1,
    "space 5rem": 1,
    "space 6rem": 1,
