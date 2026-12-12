@@ -581,37 +581,17 @@ pre code {
 
 /* --- header -------------------------------------------------------------- */
 
-/* The header is the one every NMT site shares (assets/ui/chrome.css). What is
- * this site's own: five menu entries, which under 820px take a row of their
- * own under the mark and the switches and are swiped when they do not fit. */
-@media (max-width: 819.98px) {
-  .nmt-top-row { flex-wrap: wrap; height: auto; }
-  .nmt-home { height: var(--hdr); }
-  .nmt-top .head-nav {
-    order: 99;
-    width: calc(100% + 12px);
-    margin: -8px -6px 0;
-    padding-bottom: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .head-nav::-webkit-scrollbar { display: none; }
-  .nmt-tools { margin-left: auto; }
-  /* Deep in a page the menu row goes, so the header keeps only the mark and
-   * the switches; back at the top it returns. */
+/* The header is the one every NMT site shares (assets/ui/chrome.css), its
+ * rows and its menu's place included. What is this site's own: deep in a page
+ * on a phone the menu row goes, so the header keeps only the mark and the
+ * switches; back at the top it returns. */
+@media (max-width: 419.98px) {
   .nmt-top[data-deep="true"] .head-nav { display: none; }
 }
 /* Three of the five entries wait for a wide screen: with them the row ran
  * 200px past its end at 820. */
 @media (max-width: 1099.98px) {
   .head-nav .nav-hide-sm { display: none; }
-}
-/* Under 420px the mark, the name and both switches do not share one line, so
- * the switches move down beside the menu: two rows, never three. */
-@media (max-width: 419.98px) {
-  /* Too wide to sit beside the mark, narrow enough to share a row with the switches. */
-  .nmt-top .head-nav { order: 99; flex: 1 1 calc(100% - 140px); width: auto; min-width: 0; margin-right: 0; }
-  .nmt-tools { order: 100; margin-top: -8px; }
 }
 
 /* --- hero ---------------------------------------------------------------- */
