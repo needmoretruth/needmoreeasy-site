@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import base64
 import html
+import json
 import os
 import re
 import shutil
@@ -549,12 +550,28 @@ def contents(text: str) -> str:
     return items
 
 
-# The header and footer are the ones every NMT site shares. Their two drawings, the
-# mark with its name and the light and dark switch, are written into site/assets/ui
-# by that shared look; the pages carry them inline so they follow the page's ink.
+# The header and footer are the ones every NMT product shares (~/nmt/ui, owner 12-12: the top
+# left goes to needmoretruth.com and the name beside it to this product's front page). Their
+# start (the lockup and the product's name), the footer and the light and dark switch are
+# written into site/assets/ui by that shared look; the pages carry them inline so they follow
+# the page's ink (as scripts/stamp-ui.mjs does for the hand-written pages).
 UI_PARTS = SITE / "assets" / "ui"
-LOCKUP_SVG = (UI_PARTS / "lockup.svg").read_text(encoding="utf-8").strip()
 THEME_ICON_SVG = (UI_PARTS / "theme-icon.svg").read_text(encoding="utf-8").strip()
+CHROME_START = {
+    lang: (UI_PARTS / "chrome" / lang / "start.html").read_text(encoding="utf-8").strip() for lang in ("en", "ko")
+}
+CHROME_FOOT = {
+    lang: (UI_PARTS / "chrome" / lang / "foot.html").read_text(encoding="utf-8").strip() for lang in ("en", "ko")
+}
+
+
+FOOT_OWN = json.loads((ROOT / "scripts" / "foot-own.json").read_text(encoding="utf-8"))
+
+
+def chrome_foot(page_lang: str) -> str:
+    """The shared footer, with this product's own cells at its end (scripts/foot-own.json, as stamp-ui.mjs does)."""
+    own = "".join(f'<li><a href="{href}">{escape(word[page_lang])}</a></li>' for href, word in FOOT_OWN["links"])
+    return CHROME_FOOT[page_lang].replace("<!--nmt:foot-end-->", own + "<!--nmt:foot-end-->")
 
 
 def lang_cell(code: str, href: str, current: bool) -> str:
@@ -619,7 +636,7 @@ def page_shell(
 
 <header class="nmt-top">
   <div class="page-box nmt-top-row">
-    <a class="nmt-home" href="{words["home"]}" aria-label="NeedMoreEasy">{LOCKUP_SVG}<span class="nmt-product">NeedMoreEasy</span></a>
+    {CHROME_START[page_lang]}
     <nav class="nmt-nav head-nav" aria-label="{escape(words["docs"])}">
       <a class="nmt-nav-link" href="{words["home"]}#playground">{escape(words["try"])}</a>
       <a class="nmt-nav-link" href="{words["learn"]}">{escape(words["docs"])}</a>
@@ -647,16 +664,7 @@ def page_shell(
 </section>
 </main>
 
-<footer class="nmt-foot">
-  <div class="page-box nmt-foot-row">
-    <p>NeedMoreEasy · Apache-2.0</p>
-    <nav class="nmt-foot-links" aria-label="{escape(words["docs"])}">
-      <a href="{words["home"]}">{escape(words["site_title"])}</a>
-      <a href="{words["learn"]}">{escape(words["docs"])}</a>
-      <a href="https://github.com/needmoretruth/needmoreeasy">GitHub</a>
-    </nav>
-  </div>
-</footer>
+{chrome_foot(page_lang)}
 
 <script type="module" src="/assets/site.js"></script>
 </body>

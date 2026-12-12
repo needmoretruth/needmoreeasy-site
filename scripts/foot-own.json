@@ -1,0 +1,7 @@
+{
+  "links": [
+    ["https://github.com/needmoretruth/needmoreeasy/issues", { "en": "Issues", "ko": "이슈" }],
+    ["https://github.com/needmoretruth/needmoreeasy/blob/main/LICENSE", { "en": "Apache-2.0", "ko": "Apache-2.0" }]
+  ],
+  "compiler": { "en": "compiler", "ko": "컴파일러" }
+}
