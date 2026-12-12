@@ -18,7 +18,7 @@ if (!version) {
 }
 for (const [path, label] of [['site/index.html', 'compiler'], ['site/ko/index.html', '컴파일러']]) {
   const html = readFileSync(join(root, path), 'utf8');
-  const shown = new RegExp(`${label} <code>([^<]+)</code>`).exec(html)?.[1];
+  const shown = new RegExp(`class="nmt-version">${label} ([^<]+)<`).exec(html)?.[1];
   if (shown === version) {
     console.log(`${path.padEnd(20)} ok   ${shown}`);
   } else {

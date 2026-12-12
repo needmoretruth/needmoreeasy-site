@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import base64
 import html
+import json
 import os
 import re
 import shutil
@@ -564,9 +565,13 @@ CHROME_FOOT = {
 }
 
 
+FOOT_OWN = json.loads((ROOT / "scripts" / "foot-own.json").read_text(encoding="utf-8"))
+
+
 def chrome_foot(page_lang: str) -> str:
-    """The shared footer, the same on every NMT page (the source is in the header's own menu)."""
-    return CHROME_FOOT[page_lang]
+    """The shared footer, with this product's own cells at its end (scripts/foot-own.json, as stamp-ui.mjs does)."""
+    own = "".join(f'<li><a href="{href}">{escape(word[page_lang])}</a></li>' for href, word in FOOT_OWN["links"])
+    return CHROME_FOOT[page_lang].replace("<!--nmt:foot-end-->", own + "<!--nmt:foot-end-->")
 
 
 def lang_cell(code: str, href: str, current: bool) -> str:

@@ -26,13 +26,17 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const VERSION = /^version = "([^"]+)"/m.exec(readFileSync(join(ROOT, 'Cargo.toml'), 'utf8'))?.[1];
 if (!VERSION) throw new Error('Cargo.toml: no version');
 
-// The footer is the same everywhere; its end holds only this product's version, on the front pages: the compiler
-// the site runs. The source and its licence are in the header's own menu (GitHub).
-const version = (label) => `<li class="foot-ver">${label} <code>${VERSION}</code><span class="foot-build" id="foot-build"></span></li>`;
+// The footer is the same everywhere; its end holds this product's own cells in the shared footer's look (owner 12-12
+// review: one footer, a product's facts as its cells): where to report a problem, the licence, and on the front
+// pages the compiler the site runs (scripts/build-docs.py gives the guides the same links).
+const OWN = JSON.parse(readFileSync(join(ROOT, 'scripts/foot-own.json'), 'utf8'));
+const links = (lang) => OWN.links.map(([href, word]) => `<li><a href="${href}">${word[lang]}</a></li>`).join('');
+const version = (lang) => `<li class="nmt-version">${OWN.compiler[lang]} ${VERSION}<span class="foot-build" id="foot-build"></span></li>`;
 const PAGES = {
-  'site/index.html': { lang: 'en', own: version('compiler') },
-  'site/ko/index.html': { lang: 'ko', own: version('컴파일러') },
-  'site/404.html': { lang: 'en', own: '' },
+  'site/index.html': { lang: 'en', own: links('en') + version('en') },
+  'site/ko/index.html': { lang: 'ko', own: links('ko') + version('ko') },
+  'site/404.html': { lang: 'en', own: links('en') },
+  'site/ko/404.html': { lang: 'ko', own: links('ko') },
 };
 
 const part = (path) => readFileSync(join(ROOT, path), 'utf8').trim();

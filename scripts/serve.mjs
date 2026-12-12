@@ -110,8 +110,12 @@ createServer(async (request, response) => {
     if (direct && direct.isDirectory()) {
       file = join(file, 'index.html');
     } else if (!direct) {
-      response.writeHead(404, { 'content-type': 'text/plain' });
-      response.end('not found');
+      // Pages answers an address with nothing at it with the nearest 404.html above it (site/ko/404.html under
+      // /ko/, site/404.html elsewhere), status 404: the same here, so the page a reader meets is the one previewed.
+      const ko = path.split(/[/\\]/).filter(Boolean)[0] === 'ko';
+      const body = await readFile(join(ROOT, ko ? 'ko/404.html' : '404.html'));
+      response.writeHead(404, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+      response.end(body);
       return;
     }
   }

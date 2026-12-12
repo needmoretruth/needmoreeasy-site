@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/assets/ui/base.css">
 <link rel="stylesheet" href="/assets/ui/motion.css">
 <link rel="stylesheet" href="/assets/ui/chrome.css">
+<link rel="stylesheet" href="/assets/ui/components.css">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body class="nmt-body">
@@ -38,19 +39,15 @@
 <main>
 <section>
   <div class="wrap">
-    <p class="eyebrow">404</p>
-    <h1>There is nothing at this address.</h1>
-    <p class="lede">
-      The page you asked for is not here. It may have been renamed, or the link
-      that brought you may be old. Everything the site has is one of these.
-    </p>
-    <p class="lede" lang="ko">
-      이 주소에는 아무것도 없습니다. 주소가 바뀌었거나, 오래된 링크를 따라오신
-      것일 수 있습니다. 아래에서 찾으시는 것을 골라 주세요.
-    </p>
+    <!-- The shared not-found state (~/nmt/ui nmt-state, words state.notFound*), then the places on this site. -->
+    <div class="nmt-state" data-size="sm">
+      <h1>This page isn't here</h1>
+      <p>The address may be wrong, or the page has moved.</p>
+      <div class="nmt-state-act"><a class="nmt-btn" href="/">Home</a></div>
+    </div>
     <ul class="links">
       <li><a href="/">Home</a><span>The writing box, and what NME is.</span></li>
-      <li><a href="/ko/">한국어</a><span>같은 사이트의 한국어판입니다.</span></li>
+      <li><a href="/ko/" hreflang="ko" lang="ko">한국어</a><span>The same site in Korean.</span></li>
       <li><a href="/learn/start">Five-minute guide</a><span>Starts from no programming knowledge at all.</span></li>
       <li><a href="/learn/guides">The guides, in order</a><span>One short guide per idea. Part 1 is sentences only.</span></li>
       <li><a href="/learn/syntax">Syntax list</a><span>Every spelling the compiler accepts.</span></li>
@@ -60,7 +57,7 @@
 </section>
 </main>
 
-<!-- ui:chrome-foot --><footer class="nmt-foot"><div class="page-box nmt-foot-row"><p>© needmoretruth</p><ul class="nmt-foot-links"><li><a href="https://needmoretruth.com/privacy">Privacy</a></li><li><a href="https://needmoretruth.com/terms">Terms</a></li><li><a href="https://needmoretruth.com/security">Security</a></li><li><a href="https://needmoretruth.com/brand">Brand</a></li><li hidden data-nmt-consent><a href="https://needmoretruth.com/privacy">Recording settings</a></li><!--nmt:foot-end--></ul></div></footer><!-- /ui:chrome-foot -->
+<!-- ui:chrome-foot --><footer class="nmt-foot"><div class="page-box nmt-foot-row"><p>© needmoretruth</p><ul class="nmt-foot-links"><li><a href="https://needmoretruth.com/privacy">Privacy</a></li><li><a href="https://needmoretruth.com/terms">Terms</a></li><li><a href="https://needmoretruth.com/security">Security</a></li><li><a href="https://needmoretruth.com/brand">Brand</a></li><li hidden data-nmt-consent><a href="https://needmoretruth.com/privacy">Recording settings</a></li><li><a href="https://github.com/needmoretruth/needmoreeasy/issues">Issues</a></li><li><a href="https://github.com/needmoretruth/needmoreeasy/blob/main/LICENSE">Apache-2.0</a></li><!--nmt:foot-end--></ul></div></footer><!-- /ui:chrome-foot -->
 
 <script type="module" src="/assets/site.js"></script>
 </body>

@@ -170,7 +170,7 @@
   --t-base: 1rem;
   --t-md: 1.125rem;
 
-  --wrap: 1160px;
+  --wrap: var(--w-page);
   /* Prose stops here however wide the window is. Past about this many
    * characters the eye loses the start of the next line. */
   --measure: 66ch;
@@ -254,7 +254,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scrollbar-gutter: stable;
 }
 
 body {
@@ -273,21 +272,6 @@ body {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-/* Film grain. The page's ground used to be two washes with four slow lights
- * drifting behind it, because glass needs something to refract. The ground is
- * now one value, and the grain is all that is left on it: enough that a large
- * flat field does not band on a cheap panel, and not enough to be seen as a
- * texture. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: -50%;
-  z-index: -1;
-  opacity: var(--grain);
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* --- surfaces ------------------------------------------------------------ */
@@ -318,8 +302,10 @@ body::after {
 
 /* --- layout -------------------------------------------------------------- */
 
+/* The content's box is the shared header's and footer's (page-box: --w-page between two --gutter), so the
+ * lockup's left edge is the content's left edge here as on every NMT site. */
 .wrap {
-  width: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), var(--wrap));
+  width: min(100% - 2 * var(--gutter), var(--wrap));
   margin-inline: auto;
 }
 
@@ -2203,7 +2189,6 @@ table.syntax tr:last-child td { border-bottom: 0; }
 /* A 1920-wide screen: the measure stays readable, but the page stops looking
  * like a phone layout stranded in the middle of a desk. */
 @media (min-width: 1500px) {
-  :root { --wrap: 1400px; }
   .doc-shell .wrap { grid-template-columns: 290px minmax(0, 1fr) 250px; }
   .terminal { max-height: 40vh; }
 }
@@ -2268,7 +2253,7 @@ main > section + section::before {
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(100% - 2rem, var(--wrap));
+  width: min(100% - 2 * var(--gutter), var(--wrap));
   height: 1px;
   background: var(--line);
   pointer-events: none;
