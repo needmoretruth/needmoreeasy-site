@@ -81,6 +81,12 @@ fi
 echo "== 머리글 그림이 공용 파일과 같은가 =="
 node scripts/stamp-ui.mjs --check
 
+echo "== 공용 디자인을 받아 쓰는가 =="
+# The shared look's files here are the source's copies, and the site's own CSS and pages draw no part the shared
+# catalogue has and write no colour, spacing, corner or shadow a variable holds, beyond what ui-move.json lists
+# (a list that only shrinks; the editor and the terminal pass from ui-lint.json). NMT_UI_DIR names another copy.
+node "${NMT_UI_DIR:-$HOME/nmt/ui}/bin/ui.mjs" gate --product nme --root "$REPO_ROOT"
+
 echo "== 가이드·문법·프롬프트 문서 페이지 생성 =="
 python3 scripts/build-docs.py
 
