@@ -1,7 +1,7 @@
 /* Written by scripts/stamp-assets.mjs — do not edit by hand. */
 
-export const ENGINE_FILE = 'wasm-run/nmerun_bg.9dcf6e458ca9.wasm';
-export const ENGINE_BYTES = 5900531;
+export const ENGINE_FILE = 'wasm-run/nmerun_bg.2861b00e258a.wasm';
+export const ENGINE_BYTES = 5901182;
 export const COMPILER_FILE = 'wasm/nme_bg.290957ce3350.wasm';
 export const COMPILER_BYTES = 2147403;
 export const COMPILER_COMMIT = 'b9475db7d65254939cd30a9e8e0d1aa385fc4814';
