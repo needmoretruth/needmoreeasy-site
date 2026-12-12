@@ -5,7 +5,9 @@
   "type": "module",
   "description": "needmoreeasy.com — the static site. Its browser scripts are TypeScript, type-checked and compiled into site/assets/ before every deploy.",
   "scripts": {
+    "prebuild": "node scripts/stamp-ui.mjs",
     "build": "node scripts/build-scripts.mjs",
+    "pretypecheck": "node scripts/stamp-ui.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "serve": "node scripts/serve.mjs"
   },

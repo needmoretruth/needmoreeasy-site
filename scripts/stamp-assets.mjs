@@ -19,8 +19,8 @@
  * and nothing on the page could have told a reader that. The commit is taken
  * from the pin, so it cannot drift.
  *
- * The two playground pages preload both files by these names; this rewrites
- * the names there too.
+ * The two playground pages preload both files by these names; scripts/stamp-ui.mjs
+ * writes them there from this file.
  *
  * Run this after building either wasm crate. Running it again changes nothing.
  * Scripts that load the engine themselves read the names from engine-meta.js.
@@ -68,20 +68,6 @@ const pin = /rev = "([0-9a-f]{40})"/.exec(
   readFileSync(join(ROOT, 'crates/nme-web/Cargo.toml'), 'utf8'),
 )?.[1];
 if (!pin) throw new Error('crates/nme-web/Cargo.toml에서 고정한 커밋을 찾지 못했습니다');
-
-/* The playground's pages start both downloads from their head, before any
- * script runs (`<link rel="preload">`), so the names there must be these. */
-for (const page of ['index.html', 'ko/index.html']) {
-  const path = join(ROOT, 'site', page);
-  const before = readFileSync(path, 'utf8');
-  let found = 0;
-  const after = before.replace(/href="\/assets\/(wasm-run\/nmerun_bg|wasm\/nme_bg)\.[0-9a-f]{12}\.wasm"/g, (_, stem) => {
-    found += 1;
-    return `href="/assets/${stem === 'wasm/nme_bg' ? compiler.path : engine.path}"`;
-  });
-  if (found !== 2) throw new Error(`site/${page}: 엔진과 컴파일러를 미리 받는 줄이 ${found}개입니다. 2개여야 합니다`);
-  if (after !== before) writeFileSync(path, after);
-}
 
 writeFileSync(OUT, `/* Written by scripts/stamp-assets.mjs — do not edit by hand. */
 
