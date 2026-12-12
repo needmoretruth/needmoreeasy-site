@@ -48,6 +48,13 @@ const modified = (path) => {
   }
 };
 
+/* The shared look of the NMT sites and the four hand-written pages are not in
+ * the repository either: scripts/stamp-ui.mjs writes them from ui.lock and
+ * pages/ (a second or so), every time, so the preview always shows what the
+ * pin and the templates give. */
+const stamped = spawnSync(process.execPath, [join(REPO, 'scripts/stamp-ui.mjs')], { cwd: REPO, stdio: 'inherit' });
+if (stamped.status !== 0) process.exit(1);
+
 const newestSource = Math.max(...SOURCES.map((path) => modified(path) ?? 0));
 const stale = BUILT.some((path) => {
   const built = modified(path);

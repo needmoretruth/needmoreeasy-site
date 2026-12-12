@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>NeedMoreEasy | write a sentence, the computer does it</title>
+<meta name="description" content="NeedMoreEasy (NME) is a programming language you write as ordinary sentences, in English or Korean. Nothing to install: write a sentence on this page and press Run.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://needmoreeasy.com/">
+<link rel="alternate" hreflang="en" href="https://needmoreeasy.com/">
+<link rel="alternate" hreflang="ko" href="https://needmoreeasy.com/ko/">
+<link rel="alternate" hreflang="x-default" href="https://needmoreeasy.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NeedMoreEasy | write a sentence, the computer does it">
+<meta property="og:description" content="A programming language you write as ordinary sentences, in English or Korean. Nothing to install: write a sentence on this page and press Run.">
+<meta property="og:url" content="https://needmoreeasy.com/">
+<meta property="og:image" content="https://needmoreeasy.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NeedMoreEasy | write a sentence, the computer does it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/wasm-run/nmerun_bg.9dcf6e458ca9.wasm" as="fetch" crossorigin>
+<link rel="preload" href="/assets/wasm/nme_bg.290957ce3350.wasm" as="fetch" crossorigin>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/fonts/plex/ui-font.css">
+<link rel="stylesheet" href="/assets/fonts/brand/brand-font.css">
+<link rel="stylesheet" href="/assets/ui/tokens.css">
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/motion.css">
+<link rel="stylesheet" href="/assets/ui/chrome.css">
+<link rel="stylesheet" href="/assets/ui/components.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="nmt-body">
+
+<a class="skip-link" href="#editor">Skip to the writing box</a>
+
+<header class="nmt-top">
+  <div class="page-box nmt-top-row">
+    <!-- ui:chrome-start --><!-- /ui:chrome-start -->
+    <nav class="nmt-nav head-nav" aria-label="Site">
+      <a class="nmt-nav-link" href="#playground">Try it</a>
+      <a class="nmt-nav-link nav-hide-sm" href="#first-steps">First steps</a>
+      <a class="nmt-nav-link nav-hide-sm" href="#screen=code">Coding screen</a>
+      <a class="nmt-nav-link" href="/learn/guides">Guides</a>
+      <a class="nmt-nav-link nav-hide-sm" href="#ai-help">Ask an AI</a>
+      <a class="nmt-nav-link nav-hide-sm" href="https://github.com/needmoretruth/needmoreeasy">GitHub</a>
+    </nav>
+    <div class="nmt-tools">
+      <div class="nmt-lang" role="group" aria-label="Language">
+        <span class="nmt-cell" aria-current="true" lang="en">EN</span>
+        <a class="nmt-cell" href="/ko/" hreflang="ko" lang="ko" data-lang-choice="ko">KO</a>
+      </div>
+      <button type="button" class="theme-toggle" aria-label="Theme" title="Theme"><!-- ui:theme-icon --><!-- /ui:theme-icon --></button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>Write a sentence. The computer does it.</h1>
+      <p class="lede">
+        You do not need to have written a program before, and you do not need
+        to install anything. Type <code>say Hello</code> in the box below and
+        press Run, and <em>Hello</em> appears.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#playground">Try it right here</a>
+        <a class="btn btn-ghost" href="#first-steps">Show me the first three things</a>
+      </div>
+      <div class="badges">
+        <span class="badge badge-beta">public beta</span>
+        <span class="badge">free, Apache-2.0</span>
+        <span class="badge">works on a phone</span>
+        <span class="badge">English &amp; Korean</span>
+      </div>
+      <p class="hero-aside">
+        If any word here is unfamiliar, <a href="#ai-help">ask the AI you
+        already use</a>. There is something ready to paste.
+      </p>
+    </div>
+    <div class="hero-figure">
+      <span class="figure-label">you write</span>
+      <pre class="code" data-nme>ask name What is your name?
+say Hello name!
+3 times say Welcome</pre>
+      <div class="figure-arrow">the computer says</div>
+      <pre class="code" data-out>What is your name? Mina
+Hello Mina!
+Welcome
+Welcome
+Welcome</pre>
+    </div>
+  </div>
+</section>
+
+<section id="playground" tabindex="-1">
+  <div class="wrap">
+    <div class="play-head">
+      <div>
+        <p class="eyebrow">Your writing box</p>
+        <h2>Write here, press Run, read the answer below.</h2>
+        <p class="lede">
+          Press one of the examples below and its program opens in this box. Change it, run it again.
+          Nothing you write leaves this tab, and three files stay here for you.
+        </p>
+      </div>
+      <div class="play-head-tools">
+        <button class="btn btn-ghost" id="focus-toggle" type="button" aria-pressed="false">Coding screen</button>
+      </div>
+    </div>
+
+    <div class="file-tabs" role="tablist" aria-label="Which file you are looking at">
+      <button type="button" role="tab" data-file="example" aria-selected="true">Examples</button>
+      <button type="button" role="tab" data-file="1" aria-selected="false">File 1</button>
+      <button type="button" role="tab" data-file="2" aria-selected="false">File 2</button>
+      <button type="button" role="tab" data-file="3" aria-selected="false">File 3</button>
+    </div>
+
+    <div class="example-groups" id="example-groups" role="group" aria-label="Kinds of example"></div>
+
+    <div class="examples" id="examples" role="group" aria-label="Example programs"></div>
+
+    <div class="version-bar" id="version-bar">
+      <span class="version-label">See this example another way</span>
+      <span class="seg" role="group" aria-label="Which syntax to show">
+        <button type="button" data-example-level="sentence" aria-pressed="true">Sentence</button>
+        <button type="button" data-example-level="beginner" aria-pressed="false">Beginner</button>
+        <button type="button" data-example-level="advanced" aria-pressed="false">Python</button>
+      </span>
+      <span class="seg" role="group" aria-label="Which language to show">
+        <button type="button" data-example-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-example-lang="ko" aria-pressed="false">한국어</button>
+      </span>
+      <span class="version-note" id="version-note" aria-live="polite"></span>
+    </div>
+
+
+    <div class="play-tabs" role="tablist" aria-label="Which panel to show">
+      <button type="button" role="tab" data-view="nme" aria-selected="true">What you wrote</button>
+      <button type="button" role="tab" data-view="python" aria-selected="false">Python</button>
+    </div>
+
+    <div class="panes" data-view="nme">
+      <div class="pane pane-nme">
+        <div class="pane-head"><strong id="editor-title">Examples</strong><span>.nme</span><span class="pane-tools"><button class="copy-btn" type="button" id="editor-undo" aria-keyshortcuts="Control+Z Meta+Z" aria-disabled="true">Undo</button><button class="copy-btn" type="button" id="editor-redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-disabled="true">Redo</button><button class="copy-btn" type="button" data-copy-editor>copy</button><button class="copy-btn" type="button" data-copy-link>share link</button><button class="copy-btn" type="button" data-find-open>find</button><button class="copy-btn" type="button" data-rename-open>rename a job</button><button class="copy-btn" type="button" data-download-editor>download</button></span></div>
+        <div class="editor-bar" id="editor-bar" hidden>
+          <span class="editor-row" id="find-row">
+            <input class="editor-input" id="find-text" type="text" autocomplete="off" spellcheck="false" placeholder="find in the code" aria-label="Find in the code">
+            <span class="editor-count" id="find-count" aria-live="polite"></span>
+            <button class="copy-btn" type="button" id="find-prev" aria-label="Previous one">back</button>
+            <button class="copy-btn" type="button" id="find-next" aria-label="Next one">next</button>
+          </span>
+          <span class="editor-row" id="rename-row" hidden>
+            <input class="editor-input editor-name" id="rename-from" list="rename-names" type="text" autocomplete="off" spellcheck="false" placeholder="which name" aria-label="The name to change">
+            <datalist id="rename-names"></datalist>
+            <span class="editor-count" id="rename-count" aria-live="polite"></span>
+            <input class="editor-input" id="rename-to" type="text" autocomplete="off" spellcheck="false" placeholder="new name" aria-label="New name">
+            <button class="copy-btn" type="button" id="rename-go">rename</button>
+          </span>
+          <span class="editor-msg" id="editor-msg" aria-live="polite"></span>
+          <button class="copy-btn editor-close" type="button" id="editor-bar-close" aria-label="Close the find box">close</button>
+        </div>
+        <div class="editor-stack" id="editor-stack">
+          <pre class="editor-ink" id="editor-ink" aria-hidden="true"></pre>
+          <textarea class="editor" id="editor" spellcheck="false" autocapitalize="off"
+                    autocorrect="off" aria-label="Your program"></textarea>
+        </div>
+        <p class="hash-note" id="hash-note" hidden>A line starting with <b>#</b> <strong>does nothing at all</strong>. It is a note left for a person to read. Delete it and the program runs exactly the same.</p>
+      </div>
+      <div class="pane pane-python">
+        <div class="pane-head"><strong id="python-state">Python</strong><span id="python-note">the same program, written the hard way</span><span class="pane-tools"><button class="copy-btn" type="button" data-copy-python>copy</button><button class="copy-btn" type="button" data-download-python>download</button></span></div>
+        <pre class="readout" id="python" data-state="ok" aria-live="polite"></pre>
+        <p class="echo-note" id="echo-note" hidden>The marked lines were read as <strong>words</strong>, not as commands, so they come out as they are.</p>
+      </div>
+    </div>
+
+    <div class="tidy-bar">
+      <button class="btn btn-ghost" id="tidy" type="button">Tidy up</button>
+      <span class="seg" role="group" aria-label="Which language to write it in">
+        <button type="button" data-tidy-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-tidy-lang="ko" aria-pressed="false">한국어</button>
+      </span>
+      <span class="seg" role="group" aria-label="Which way of writing">
+        <button type="button" data-tidy-level="sentence" aria-pressed="true">Sentence</button>
+        <button type="button" data-tidy-level="beginner" aria-pressed="false">Beginner</button>
+        <button type="button" data-tidy-level="advanced" aria-pressed="false">Python</button>
+      </span>
+      <button class="btn btn-ghost" id="tidy-undo" type="button" hidden>Undo tidy</button>
+      <span class="tidy-note" id="tidy-note" aria-live="polite">Write it any way you like. This rewrites it in one way of writing, and the program stays the same.</span>
+    </div>
+
+    <div class="problem" id="problem" hidden>
+      <p class="problem-head">
+        <button class="problem-line" id="problem-line" type="button">line</button>
+        <strong id="problem-title"></strong>
+      </p>
+      <pre class="problem-source" id="problem-source"></pre>
+      <p class="problem-why" id="problem-why"></p>
+      <p class="problem-fix" id="problem-fix"></p>
+      <details class="problem-detail" id="problem-detail">
+        <summary id="problem-detail-summary">What does this mean?</summary>
+        <p id="problem-detail-text"></p>
+      </details>
+      <p class="problem-code" id="problem-code"></p>
+    </div>
+
+    <div class="run-bar">
+      <button class="btn btn-primary" id="run" type="button" disabled>Run</button>
+      <button class="btn btn-ghost" id="stop" type="button" disabled>Stop</button>
+      <span class="status-dot" id="engine-dot" aria-hidden="true"></span>
+      <span class="run-note" id="engine-note" aria-live="polite"></span>
+      <div class="progress" id="boot-progress" role="progressbar" aria-valuemin="0"
+           aria-valuemax="100" aria-label="Download progress" data-mode="loading" hidden><i></i></div>
+    </div>
+
+    <div class="alert" id="boot-alert" role="alert" hidden>
+      <p></p>
+      <button class="btn btn-ghost" id="boot-retry" type="button">try again</button>
+    </div>
+
+    <div class="terminal" id="terminal" data-placeholder="What your program says appears here." aria-live="polite" aria-label="Program output"></div>
+
+    <div class="term-input-row" id="input-row" hidden>
+      <input class="term-input" id="term-input" type="text" autocomplete="off"
+             aria-label="Answer for the program">
+      <button class="btn btn-primary" id="send" type="button">Answer</button>
+    </div>
+
+    <details class="values" id="values" hidden>
+      <summary>What is in each name</summary>
+      <dl id="values-list"></dl>
+    </details>
+
+
+    <div class="file-note" id="file-note" hidden>
+      <p id="file-note-text"></p>
+      <span class="file-note-actions">
+        <button class="btn btn-ghost" type="button" data-copy-to="1">Put it in File 1</button>
+        <button class="btn btn-ghost" type="button" data-copy-to="2">Put it in File 2</button>
+        <button class="btn btn-ghost" type="button" data-copy-to="3">Put it in File 3</button>
+      </span>
+    </div>
+
+    <div class="notice" id="answers-wrap" hidden>
+      <p data-no-shared-memory></p>
+      <label for="answers"><strong>Answers, one per line</strong></label>
+      <textarea class="editor answers-box" id="answers" rows="3"></textarea>
+    </div>
+
+    <details class="slots">
+      <summary>
+        <span class="slot-title">Saved programs (more than three files)</span>
+      </summary>
+      <div class="slot-bar">
+        <span class="saved-flash" id="slot-flash" aria-live="polite"></span>
+        <button class="btn btn-ghost" id="slot-save" type="button">Save what is open now</button>
+        <button class="btn btn-ghost" id="slot-new" type="button">Save as a new one</button>
+      </div>
+      <ul class="slot-list" id="slot-list" data-empty="Nothing saved here yet. Files 1, 2 and 3 above are saved for you automatically."></ul>
+    </details>
+
+    <p class="notice">
+      The Python engine on this page is <strong>RustPython</strong>, a Python
+      rebuilt so that it can run inside a browser. It is not quite the same as
+      the Python people install on a computer. Programs that open files on your
+      machine or use the network will not run here. Install NME on your own
+      computer for those. Everything else behaves the same in both places.
+    </p>
+  </div>
+</section>
+
+<section id="first-steps">
+  <div class="wrap">
+    <p class="eyebrow">First steps</p>
+    <h2>Three sentences, and you can already write programs.</h2>
+    <p class="lede">
+      Press “open this” on any of them. It appears in the box above; press Run
+      and watch. Nothing here can break anything.
+    </p>
+
+    <ol class="steps">
+      <li class="step">
+        <h3>1. Say something</h3>
+        <p>A sentence that starts with <code>say</code> puts words on the screen.</p>
+        <pre class="code" data-nme>say Hello
+say I am learning to write programs</pre>
+        <a class="btn btn-ghost" href="#code=c2F5IEhlbGxvCnNheSBJIGFtIGxlYXJuaW5nIHRvIHdyaXRlIHByb2dyYW1zCg">open this</a>
+      </li>
+      <li class="step">
+        <h3>2. Ask a question</h3>
+        <p>
+          <code>ask for</code> stops and waits for you to type. The answer is
+          kept under the name you chose, and you can use that name later.
+        </p>
+        <pre class="code" data-nme>ask name What is your name?
+say Nice to meet you name</pre>
+        <a class="btn btn-ghost" href="#code=YXNrIG5hbWUgV2hhdCBpcyB5b3VyIG5hbWU_CnNheSBOaWNlIHRvIG1lZXQgeW91IG5hbWUK">open this</a>
+      </li>
+      <li class="step">
+        <h3>3. Do it many times</h3>
+        <p>Put a number and the word <code>times</code> in front of anything.</p>
+        <pre class="code" data-nme>5 times say I will not forget this</pre>
+        <a class="btn btn-ghost" href="#code=NSB0aW1lcyBzYXkgSSB3aWxsIG5vdCBmb3JnZXQgdGhpcwo">open this</a>
+      </li>
+    </ol>
+
+    <p class="lede after-steps">
+      Everything else is more sentences, and <a href="/learn/guides">the guides</a>
+      add them one at a time, starting from here.
+    </p>
+  </div>
+</section>
+
+<section id="ai-help" class="ai-band">
+  <div class="wrap">
+    <div class="ai-band-head">
+      <h2>If anything here does not make sense, ask your own AI.</h2>
+      <p>
+        Copy one of the three below and paste it at the top of a chat with
+        ChatGPT, Claude or whichever assistant you use. From then on you can
+        just say <em>“write me an NME program that counts to ten”</em>.
+      </p>
+    </div>
+    <ol class="ai-list">
+      <li>
+        <details data-prompt="sentence" data-lang="en">
+          <summary>
+            <span class="ai-name">Teach my AI sentence grammar</span>
+            <span class="ai-why">The short one. Sentences only, with no Python and no brackets. Start here if you have never written a program.</span>
+            <span class="ai-open">details</span>
+          </summary>
+          <div class="ai-body">
+            <div class="ai-actions">
+              <button class="btn btn-ghost" type="button" data-prompt-copy>Copy the whole message</button>
+              <button class="btn btn-ghost" type="button" data-prompt-download>Download it</button>
+              <a class="btn btn-ghost" href="/learn/prompts/sentence">Open as a page</a>
+            </div>
+            <pre class="readout ai-text" data-prompt-text data-state="ok">Loading…</pre>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details data-prompt="all-levels" data-lang="en">
+          <summary>
+            <span class="ai-name">Teach my AI all three ways of writing</span>
+            <span class="ai-why">Sentences, the shorter beginner form and Python, plus the modules and every error number. For working with someone who writes Python.</span>
+            <span class="ai-open">details</span>
+          </summary>
+          <div class="ai-body">
+            <div class="ai-actions">
+              <button class="btn btn-ghost" type="button" data-prompt-copy>Copy the whole message</button>
+              <button class="btn btn-ghost" type="button" data-prompt-download>Download it</button>
+              <a class="btn btn-ghost" href="/learn/prompts/all-levels">Open as a page</a>
+            </div>
+            <pre class="readout ai-text" data-prompt-text data-state="ok">Loading…</pre>
+          </div>
+        </details>
+      </li>
+      <li>
+        <details data-prompt="complete" data-lang="en">
+          <summary>
+            <span class="ai-name">Teach my AI everything, with finished examples</span>
+            <span class="ai-why">The two above plus twelve complete programs. The longest and the most accurate.</span>
+            <span class="ai-open">details</span>
+          </summary>
+          <div class="ai-body">
+            <div class="ai-actions">
+              <button class="btn btn-ghost" type="button" data-prompt-copy>Copy the whole message</button>
+              <button class="btn btn-ghost" type="button" data-prompt-download>Download it</button>
+              <a class="btn btn-ghost" href="/learn/prompts/complete">Open as a page</a>
+            </div>
+            <pre class="readout ai-text" data-prompt-text data-state="ok">Loading…</pre>
+          </div>
+        </details>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="what-else">
+  <div class="wrap">
+    <p class="eyebrow">Sentences all the way</p>
+    <h2>Lists, records, stories, a clock and named jobs can all be written as sentences.</h2>
+    <p class="lede">
+      The first sixteen guides do not contain a single line of Python.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <h3>A story that types itself</h3>
+        <p>Words arriving one letter at a time, the way a novel reads.</p>
+        <pre class="code" data-nme>say slowly The door opened.
+1 second wait
+say slowly Nobody was there.</pre>
+      </div>
+      <div class="card">
+        <h3>A screen you draw on</h3>
+        <p>Clear it, rule a line across it, put a message in a box.</p>
+        <pre class="code" data-nme>clear the screen
+draw a line
+say in a box Shop</pre>
+      </div>
+      <div class="card">
+        <h3>A clock and a cooldown</h3>
+        <p>Time how long something took, or make a door usable once every three seconds.</p>
+        <pre class="code" data-nme>start the timer
+ask answer Ready?
+show elapsed</pre>
+      </div>
+      <div class="card">
+        <h3>Lists</h3>
+        <p>Make one, add to it, count it, sort it and ask what is in it, with no brackets anywhere.</p>
+        <pre class="code" data-nme>set items to an empty list
+append apples to items
+show how many items
+show items joined by comma</pre>
+      </div>
+      <div class="card">
+        <h3>One value under each name</h3>
+        <p>Found by name rather than by place. An address book and a stock list are both this shape.</p>
+        <pre class="code" data-nme>set book to an empty record
+put Mina at Seoul in book
+show Mina in book
+show how many book</pre>
+      </div>
+      <div class="card">
+        <h3>A job with a name</h3>
+        <p>Give several lines a name, then run them by that name as often as you like.</p>
+        <pre class="code" data-nme>to greet:
+    show Hello
+    show Nice to meet you
+end
+do greet</pre>
+      </div>
+      <div class="card">
+        <h3>Chance</h3>
+        <p>Dice, a coin or a one-in-three surprise, written as a percentage.</p>
+        <pre class="code" data-nme>set die to random number from 1 to 6
+30% chance say You found a coin</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap">
+    <p class="eyebrow">Who writes in it</p>
+    <h2>People who find Python hard, and people who find Python boring.</h2>
+
+    <div class="split">
+      <div>
+        <h3>When Python is hard</h3>
+        <p>
+          Quotes, brackets, colons and indentation all arrive on the first day,
+          and the rules get in front of the thing you wanted to make. Sentence
+          syntax has none of those four. When you want them, you replace one
+          line at a time with Python, in the same file.
+        </p>
+      </div>
+      <div>
+        <h3>When Python is boring</h3>
+        <p>
+          Sometimes you know exactly what you want to build and you are not in
+          the mood to study a language first. Write the thing instead. A
+          sentence you would say out loud is a line that runs, so the first
+          version of what you had in mind exists tonight rather than after a
+          course.
+        </p>
+      </div>
+    </div>
+
+    <p class="fineprint">
+      Half a joke: NME is unusually well suited to paper coding, writing a
+      program by hand, on paper, away from a machine. There are no quotes and
+      no brackets to get wrong, and a line reads back as a sentence. Running it
+      still happens here.
+    </p>
+  </div>
+</section>
+
+<section id="levels">
+  <div class="wrap">
+    <p class="eyebrow">Three ways to write the same thing</p>
+    <h2>You can ignore the other two for as long as you like.</h2>
+    <p class="lede">
+      NME turns what you write into Python, a language a great many people
+      already use. The panel on the right of the box above shows that
+      happening, live. You never have to read it. It is there for the day you
+      are curious, and for the day someone asks you for “the Python”.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <h3>Sentence</h3>
+        <p class="role">start here and stay as long as you like</p>
+        <p>Say what you want to happen. No quotes, no brackets, no equals sign.</p>
+        <pre class="code" data-nme>3 times say Welcome</pre>
+      </div>
+      <div class="card">
+        <h3>Beginner</h3>
+        <p class="role">shorter, whenever you feel like it</p>
+        <p>The same ideas in fewer words, with fewer rules than Python.</p>
+        <pre class="code" data-nme>3 times: say "Welcome"</pre>
+      </div>
+      <div class="card">
+        <h3>Python</h3>
+        <p class="role">for people who already write Python</p>
+        <p>Real Python, kept byte for byte. Mix it in one line at a time.</p>
+        <pre class="code" data-nme>for i in range(3): print("Welcome")</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="languages">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">Two human languages</p>
+        <h2>English and Korean can share a line.</h2>
+        <p class="lede">
+          Every NME word exists in both languages, and mixing them needs no
+          setting and no declaration. For a first language that matters: you
+          keep writing in the words you actually think in.
+        </p>
+        <p class="fineprint">
+          When something is wrong, the message carries a fixed number such as
+          <code>E0102</code>, and it is written in both languages at once, so
+          you can show it to anyone, or to an AI, and they will know what it
+          means.
+        </p>
+      </div>
+      <div>
+        <pre class="code" data-nme>이름을 물어봐 What is your name?
+show Hello 이름!
+3번 반복해서 Welcome 말해줘</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="learn">
+  <div class="wrap">
+    <p class="eyebrow">Learn</p>
+    <h2>Everything is on this site. You never have to open GitHub.</h2>
+    <p class="lede">
+      The guides go in order, each one short, each one adding a single idea.
+      Every example in them opens in the box above and runs in the same tab,
+      on a phone too.
+    </p>
+    <ul class="links">
+      <li><a href="/learn/guides">The guides, in order</a>
+        <span>Start at the first one. All of Part 1, and eighteen of Part 2's twenty, are sentences only.</span></li>
+      <li><a href="/learn/start">Five minutes, from nothing</a>
+        <span>If you would rather read one page than browse a list.</span></li>
+      <li><a href="/learn/syntax">Every sentence the computer understands</a>
+        <span>The full list, beside the Python each one becomes.</span></li>
+      <li><a href="#ai-help">Ask your own AI</a>
+        <span>Paste one message into ChatGPT or Claude and it can write NME.</span></li>
+      <li><a href="/learn/reference">The exact rules</a>
+        <span>All three ways of writing, what each means, how they mix.</span></li>
+      <li><a href="/learn/tutorial">A longer path</a>
+        <span>Projects that end with a small language you wrote yourself.</span></li>
+      <li><a href="/learn/converting-python">Turn Python into sentences</a>
+        <span>Paste a Python file, get an easier version back.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">Later, if you want it</p>
+        <h2>On your own computer it uses your real Python.</h2>
+        <p class="lede">
+          You do not need this to learn. It is for the day you want a program
+          that saves files, reaches the network, or runs without a browser.
+          Paste one line and a ready-made <code>nme</code> for your computer is
+          downloaded, checked and set up. You need no Rust and no Git. Your programs then
+          run on the Python already on your computer, version 3.8 or newer; the
+          installer says whether you still need it.
+        </p>
+        <p class="fineprint">
+          <a href="/learn/install">Installation guide</a> ·
+          <a href="https://github.com/needmoretruth/needmoreeasy/releases/latest">Download by hand</a> ·
+          <a href="/learn/start">Five-minute guide</a>
+        </p>
+      </div>
+      <div class="install-cmds">
+        <div>
+          <span class="figure-label">macOS, Linux terminal</span>
+          <div class="copy-wrap">
+            <button class="copy-btn" type="button" data-copy="install-unix">copy</button>
+            <pre class="code" data-shell id="install-unix">curl -fsSL https://needmoreeasy.com/install.sh | sh</pre>
+          </div>
+        </div>
+        <div>
+          <span class="figure-label">Windows PowerShell</span>
+          <div class="copy-wrap">
+            <button class="copy-btn" type="button" data-copy="install-win">copy</button>
+            <pre class="code" data-shell id="install-win">irm https://needmoreeasy.com/install.ps1 | iex</pre>
+          </div>
+        </div>
+        <div>
+          <span class="figure-label">Then, in a new terminal</span>
+          <div class="copy-wrap">
+            <button class="copy-btn" type="button" data-copy="install-try">copy</button>
+            <pre class="code" data-shell id="install-try">nme --version
+echo 'say Hello' &gt; hello.nme
+nme run hello</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ui:chrome-foot --><!-- /ui:chrome-foot -->
+
+<script type="module" src="/assets/site.js"></script>
+</body>
+</html>

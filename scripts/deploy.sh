@@ -56,11 +56,25 @@ echo "== 엔진에 넣지 않은 표준 라이브러리 =="
 # name of the cut the engine was built with. Same split, same bytes.
 flock -w 3600 /tmp/big-heavy.lock -c "cargo run --release --locked -q -p nme-stdlib -- site/assets/stdlib"
 
-echo "== 바닥글 판번호 =="
-node scripts/check-site-version.mjs
-
 echo "== 내용으로 이름 붙이기, 진행률용 크기 기록 =="
 node scripts/stamp-assets.mjs
+
+echo "== 공용 디자인과 페이지 =="
+# The shared look of the NMT sites is not in this repository: ui.lock names the
+# commit it is built from, and stamp-ui writes that commit's files and the four
+# pages from pages/ (with the engine names stamp-assets just wrote). The deploy
+# then holds the look to it: the copies are that commit's and none is in git, the
+# commit is on the shared look's main line (no unmerged look reaches the web), and
+# the site's own CSS and pages draw no part the shared catalogue has and write no
+# colour, spacing, corner or shadow a variable holds, beyond what ui-move.json
+# lists (a list that only shrinks; the editor and the terminal pass from
+# ui-lint.json). NMT_UI_DIR names another copy of the tool.
+node scripts/stamp-ui.mjs
+node "${NMT_UI_DIR:-$HOME/nmt/ui}/bin/ui.mjs" gate --deploy --product nme --root "$REPO_ROOT"
+echo "  공용 디자인 $(head -c 12 ui.lock)"
+
+echo "== 바닥글 판번호 =="
+node scripts/check-site-version.mjs
 
 echo "== 문서 안의 프로그램 전수 시험 =="
 # The guides and prompts are written in the language repository and published
@@ -77,15 +91,6 @@ else
   echo "  언어 저장소를 찾지 못해 건너뜁니다: $NME_REPO" >&2
   exit 1
 fi
-
-echo "== 머리글 그림이 공용 파일과 같은가 =="
-node scripts/stamp-ui.mjs --check
-
-echo "== 공용 디자인을 받아 쓰는가 =="
-# The shared look's files here are the source's copies, and the site's own CSS and pages draw no part the shared
-# catalogue has and write no colour, spacing, corner or shadow a variable holds, beyond what ui-move.json lists
-# (a list that only shrinks; the editor and the terminal pass from ui-lint.json). NMT_UI_DIR names another copy.
-node "${NMT_UI_DIR:-$HOME/nmt/ui}/bin/ui.mjs" gate --product nme --root "$REPO_ROOT"
 
 echo "== 가이드·문법·프롬프트 문서 페이지 생성 =="
 python3 scripts/build-docs.py

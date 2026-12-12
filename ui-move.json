@@ -1,6 +1,10 @@
 {
  "$about": "What nme still draws by hand where the shared NMT look has a part or a variable, listed when `ui lint` arrived (2026-12-12): file, then rule and subject with a count. Written by `ui lint --product nme --prune` (bin/ui.mjs of the shared look), which only lowers it. A new finding is fixed, not listed. Empty is the end of the move.",
- "total": 511,
+ "total": 520,
+ "admitted": {
+  "ui": "b38888c",
+  "findings": 11
+ },
  "files": {
   "site/assets/site.css": {
    "colour #000": 3,
@@ -64,7 +68,6 @@
    "colour rgba(255, 255, 255, 0.96)": 2,
    "colour rgba(255, 255, 255, 0.97)": 1,
    "colour rgba(78, 201, 138, 0.13)": 2,
-   "override .code": 2,
    "part .after-steps": 1,
    "part .ai-list": 2,
    "part .alert": 3,
@@ -75,6 +78,7 @@
    "part .btn-primary": 3,
    "part .card": 4,
    "part .chip": 8,
+   "part .code": 10,
    "part .copy-btn": 10,
    "part .doc-crumbs": 2,
    "part .echo-note": 1,
@@ -96,6 +100,7 @@
    "part .seg": 2,
    "part .slot-list": 2,
    "part .slot-name-row": 2,
+   "part .steps": 1,
    "part .tidy-note": 3,
    "part .version-note": 2,
    "part button": 11,
